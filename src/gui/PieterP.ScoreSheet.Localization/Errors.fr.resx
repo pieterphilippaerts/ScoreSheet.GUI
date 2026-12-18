@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -428,5 +428,8 @@
   </data>
   <data name="Settings_Watermark" xml:space="preserve">
     <value>Filigrane</value>
+  </data>
+  <data name="Print_InvalidCopyCount" xml:space="preserve">
+    <value>L’imprimante sélectionnée ne prend pas en charge le nombre de copies demandé.</value>
   </data>
 </root>

@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -428,5 +428,8 @@
   </data>
   <data name="Settings_Watermark" xml:space="preserve">
     <value>Watermerk</value>
+  </data>
+  <data name="Print_InvalidCopyCount" xml:space="preserve">
+    <value>De geselecteerde printer ondersteunt het gevraagde aantal exemplaren niet.</value>
   </data>
 </root>
