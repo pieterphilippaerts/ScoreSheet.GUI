@@ -1,4 +1,4 @@
-﻿/*
+/*
  *   Code gratuitously stolen from my dear friend Frédéric Vogels
  */
 
@@ -37,15 +37,30 @@ namespace PieterP.Shared.Cells {
             }
         }
 
+        private readonly List<KeyValuePair<Action, PropertyChangedEventHandler>> _valueChangedHandlers =
+            new List<KeyValuePair<Action, PropertyChangedEventHandler>>();
+
         public event Action ValueChanged
         {
             add
             {
-                PropertyChanged += ( obj, args ) => value();
+                if (value == null)
+                    return;
+                PropertyChangedEventHandler wrapper = (obj, args) => value();
+                _valueChangedHandlers.Add(new KeyValuePair<Action, PropertyChangedEventHandler>(value, wrapper));
+                PropertyChanged += wrapper;
             }
             remove
             {
-                throw new NotSupportedException();
+                for (int i = _valueChangedHandlers.Count - 1; i >= 0; i--)
+                {
+                    if (_valueChangedHandlers[i].Key == value)
+                    {
+                        PropertyChanged -= _valueChangedHandlers[i].Value;
+                        _valueChangedHandlers.RemoveAt(i);
+                        break;
+                    }
+                }
             }
         }
 
