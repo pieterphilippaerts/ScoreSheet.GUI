@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -31,8 +31,15 @@ namespace PieterP.ScoreSheet.Model.Database {
                     }
                     return;
                 }
-                Match.ToFile(value, file);
+                if (!Save(id, value))
+                    throw new IOException("Unable to save the match.");
             }
+        }
+        public bool Save(string? id, Match match) {
+            var sanitized = id.SanitizeForFilename();
+            if (sanitized == null)
+                return false;
+            return Match.ToFile(match, Path.Combine(_databasePath, sanitized + ".ssjs"));
         }
         public IEnumerable<string> MatchIds { 
             get {

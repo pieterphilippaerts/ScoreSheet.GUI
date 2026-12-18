@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
@@ -291,6 +291,11 @@ namespace PieterP.ScoreSheet.ViewModels {
             if (matches == null)
                 return false;
 
+            foreach (var match in matches.Where(m => m != null && m.IsOfficial.Value)) {
+                if (!match!.TryFlushSave() && !SaveMatch(match, true))
+                    return false;
+            }
+
             var dirtyOfficialMatches = matches.Where(m => m != null && m.IsOfficial.Value && m.Dirty.Value).ToList();
             if (dirtyOfficialMatches.Count > 0) {
                 var sb = new StringBuilder();
@@ -370,9 +375,12 @@ namespace PieterP.ScoreSheet.ViewModels {
             var exporter = new MatchExporter();
             if (!Match.ToFile(exporter.ToMatch(match), filename)) {
                 NotificationManager.Current.Raise(new ShowMessageNotification(Main_SaveError, NotificationTypes.Error));
+                return false;
             }
             match.Filename.Value = filename;
-            match.Dirty.Value = false;
+            match.MarkFileSaved();
+            if (!match.IsOfficial.Value)
+                match.Dirty.Value = false;
             ((SaveCommand)Save).RaiseCanExecuteChanged();
             return true;
 
