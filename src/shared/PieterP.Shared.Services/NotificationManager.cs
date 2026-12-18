@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -15,19 +15,19 @@ namespace PieterP.Shared.Services {
                 return;
 
             var t = typeof(T);
-            List<object> l;
+            List<Action<Notification>> l;
             lock (_callbacks) {
                 if (!_callbacks.TryGetValue(t, out l)) {
-                    l = new List<object>();
+                    l = new List<Action<Notification>>();
                     _callbacks[t] = l;
                 }
-                l.Add(callback);
+                l.Add(notification => callback((T)notification));
             }
         }
         public void Raise<T>(T notification) where T : Notification {
             var t = notification.GetType();
 
-            List<object> l;
+            List<Action<Notification>> l;
             lock (_callbacks) {
                 if (!_callbacks.TryGetValue(t, out l)) {
                     return; // nothing to do
@@ -35,12 +35,12 @@ namespace PieterP.Shared.Services {
                 l = l.ToList(); // make a copy (thread safe enumeration)
             }
             notification.OnBeforeRaise();
-            foreach (Action<T>? action in l) {
+            foreach (var action in l) {
                 action?.Invoke(notification);
             }
             notification.OnAfterRaise();
         }
-        private Dictionary<Type, List<object>> _callbacks = new Dictionary<Type, List<object>>();
+        private Dictionary<Type, List<Action<Notification>>> _callbacks = new Dictionary<Type, List<Action<Notification>>>();
 
     }
 }
