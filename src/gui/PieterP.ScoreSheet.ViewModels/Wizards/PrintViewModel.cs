@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
@@ -76,7 +76,8 @@ namespace PieterP.ScoreSheet.ViewModels.Wizards {
             }
             if (documents != null) {
                 var exporter = ServiceLocator.Resolve<IExportService>();
-                exporter.ToPrinter(documents, landscape);
+                if (exporter.ToPrinter(documents, landscape) != PrintOutcome.Submitted)
+                    return;
                 if (this.PrintMatch.Value) {
                     AutoUpload(validationErrors);
                 }
