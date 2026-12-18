@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Text;
 using PieterP.ScoreSheet.Localization;
@@ -12,12 +12,19 @@ namespace PieterP.ScoreSheet.Model.Database.Entities {
         public int? Position { get; set; }
         public string? Ranking {
             get {
-                return Localizer.ToLocalizedRanking(_ranking);
+                return _ranking;
             }
             set {
-                _ranking = value;
+                _ranking = value == null ? null : Localizer.ToNormalizedRanking(value);
             }
         }
+#if NETSTANDARD
+        [System.Text.Json.Serialization.JsonIgnore]
+#else
+        [Newtonsoft.Json.JsonIgnore]
+#endif
+        public string? DisplayRanking => Localizer.ToLocalizedRanking(_ranking);
+
         private string? _ranking;
         public PlayerStatus? Status { get; set; } 
     }

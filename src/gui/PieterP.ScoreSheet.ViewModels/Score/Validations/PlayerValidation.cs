@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -56,7 +56,7 @@ namespace PieterP.ScoreSheet.ViewModels.Score.Validations {
                         return Safe.Format(Validation_WrongPlayerPosition, _title);
                     if (values[3] != mem.RankIndex?.ToString())
                         return Safe.Format(Validation_WrongIndex, _title);
-                    if (values[4] != mem.Ranking)
+                    if (Localizer.ToNormalizedRanking(values[4]) != mem.Ranking)
                         return Safe.Format(Validation_WrongRanking, _title);
                 }
             }
