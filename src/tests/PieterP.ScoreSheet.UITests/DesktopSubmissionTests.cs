@@ -140,7 +140,7 @@ namespace PieterP.ScoreSheet.UITests
         {
             var lines = Find("Payload").AsTextBox().Text.Replace("\r\n", "\n").TrimEnd('\n').Split('\n');
             Assert.AreEqual(2, lines.Length);
-            Assert.AreEqual("C;Match result exported by Scoresheet, Copyright (c) PieterP.be", lines[0]);
+            Assert.AreEqual("C;Match result exported by Scoresheet, Copyright (c) PPong.be", lines[0]);
             return lines[1].Split(';');
         }
 

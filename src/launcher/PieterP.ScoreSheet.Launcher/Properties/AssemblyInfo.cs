@@ -10,7 +10,7 @@ using System.Windows;
 [assembly: AssemblyTitle("PieterP.ScoreSheet.Launcher")]
 [assembly: AssemblyDescription("")]
 [assembly: AssemblyConfiguration("")]
-[assembly: AssemblyCompany("PieterP.be")]
+[assembly: AssemblyCompany("PPong.be")]
 [assembly: AssemblyProduct("PieterP.ScoreSheet.Launcher")]
 [assembly: AssemblyCopyright("Copyright ©  2011-2026")]
 [assembly: AssemblyTrademark("")]

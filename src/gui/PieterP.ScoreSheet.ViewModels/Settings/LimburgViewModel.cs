@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using System.Windows.Input;
 using PieterP.ScoreSheet.Localization;
 using PieterP.ScoreSheet.Model.Database;
+using Branding = PieterP.ScoreSheet.Model.Information.Branding;
 using PieterP.ScoreSheet.ViewModels.Helpers;
 using PieterP.ScoreSheet.ViewModels.Notifications;
 using PieterP.Shared.Cells;
@@ -22,7 +23,7 @@ namespace PieterP.ScoreSheet.ViewModels.Settings {
             this.MailFrom = DatabaseManager.Current.Settings.FreeTimeMailFrom;
             this.MailTo = DatabaseManager.Current.Settings.FreeTimeMailTo;
             this.ClubResponsibleInCC = DatabaseManager.Current.Settings.ClubResponsibleInCC;
-            this.SmtpHelp = new LaunchCommand("https://score.pieterp.be/Help/Smtp");
+            this.SmtpHelp = new LaunchCommand(Branding.GetUrl("/Help/Smtp").AbsoluteUri);
             this.Test = new RelayCommand(OnTest);
         }
         private async void OnTest() {

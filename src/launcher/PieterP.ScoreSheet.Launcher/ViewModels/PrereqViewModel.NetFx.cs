@@ -72,7 +72,7 @@ namespace PieterP.ScoreSheet.Launcher.ViewModels {
                 //        Description = Prereq_TlsErrWV,
                 //        IsOk = false,
                 //        LinkText = Prereq_ReadMore,
-                //        Click = new RelayCommand(() => OpenUrl("https://score.pieterp.be/Help/Vista"))
+                //        Click = new RelayCommand(() => OpenUrl("https://score.ppong.be/Help/Vista"))
                 //    });
                 }
             }

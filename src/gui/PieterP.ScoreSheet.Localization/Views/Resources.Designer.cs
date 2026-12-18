@@ -79,7 +79,7 @@ namespace PieterP.ScoreSheet.Localization.Views {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Copyright © {0}, PieterP.be.
+        ///   Looks up a localized string similar to Copyright © {0}, PPong.be.
         /// </summary>
         public static string AboutWindow_Copyright {
             get {

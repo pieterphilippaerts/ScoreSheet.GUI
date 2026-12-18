@@ -21,7 +21,7 @@ namespace PieterP.ScoreSheet.IntegrationTests
     {
         // Written independently of CsvExporter. Game three is doubles. Losing an
         // away-won set without scoring a point must survive as negative zero.
-        private const string Header = "C;Match result exported by Scoresheet, Copyright (c) PieterP.be\r\n";
+        private const string Header = "C;Match result exported by Scoresheet, Copyright (c) PPong.be\r\n";
         private const string YouthTeams = "I;27;Y01/001;A176;VLB293;101,102,1-2;201,202,1-2;";
         private const string YouthScores = "P0/-10/13/9,-0/-7/-10,5/-6/7/-8/10,6/-9/4/1,-3/-6/-8";
         private const string Officials = ";102,201,301,302;19:30,22:15";

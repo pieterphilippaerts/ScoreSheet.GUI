@@ -20,7 +20,7 @@ namespace PieterP.ScoreSheet.Tests.ViewModelsTests.Score.Export
     [DoNotParallelize]
     public class CsvExporterTests
     {
-        private const string Header = "C;Match result exported by Scoresheet, Copyright (c) PieterP.be\r\n";
+        private const string Header = "C;Match result exported by Scoresheet, Copyright (c) PPong.be\r\n";
         private const string CompleteResult = "4/-7/9/0";
 
         private string _temporaryDirectory = null!;

@@ -6,6 +6,7 @@ using System.Text;
 using System.Windows;
 using System.Windows.Threading;
 using Microsoft.Win32;
+using Branding = PieterP.ScoreSheet.Model.Information.Branding;
 using PieterP.ScoreSheet.ViewModels.Notifications;
 using PieterP.Shared.Interfaces;
 using PieterP.Shared.Services;
@@ -96,7 +97,7 @@ namespace PieterP.ScoreSheet.GUI.Services {
             fd.Filter = filter ?? string.Empty;
             fd.InitialDirectory = initialDir ?? string.Empty;
             fd.FileName = filename;
-            fd.Title = title ?? "ScoreSheet - PieterP.be";
+            fd.Title = title ?? Branding.WindowTitle;
             fd.AddExtension = true;
             if (fd.ShowDialog() == true)
                 return fd.FileName;
@@ -183,10 +184,10 @@ namespace PieterP.ScoreSheet.GUI.Services {
             var owner = GetActiveDialog();
             MessageBoxResult result;
             if (owner == null) {
-                result = (MessageBoxResult)Win32MessageBox(IntPtr.Zero, message, "ScoreSheet - PieterP.be", (int)buttons | (int)type);
-                //result = MessageBox.Show(message, "ScoreSheet - PieterP.be", (MessageBoxButton)buttons, (MessageBoxImage)type); //  <- this doesn't work if the main window isn't loaded
+                result = (MessageBoxResult)Win32MessageBox(IntPtr.Zero, message, Branding.WindowTitle, (int)buttons | (int)type);
+                //result = MessageBox.Show(message, Branding.WindowTitle, (MessageBoxButton)buttons, (MessageBoxImage)type); //  <- this doesn't work if the main window isn't loaded
             } else {
-                result = MessageBox.Show(owner, message, "ScoreSheet - PieterP.be", (MessageBoxButton)buttons, (MessageBoxImage)type);
+                result = MessageBox.Show(owner, message, Branding.WindowTitle, (MessageBoxButton)buttons, (MessageBoxImage)type);
             }
             switch (result) {
                 case MessageBoxResult.OK:

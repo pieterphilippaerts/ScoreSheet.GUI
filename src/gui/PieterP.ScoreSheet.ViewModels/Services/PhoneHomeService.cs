@@ -32,7 +32,7 @@ namespace PieterP.ScoreSheet.ViewModels.Services {
             if (_hasSent || _isNetworkAvailable.Value == false)
                 return;
             try {
-                var request = WebRequest.Create(CallbackUrl) as HttpWebRequest;
+                var request = WebRequest.Create(Branding.GetUrl("/TrackBack/Register")) as HttpWebRequest;
                 if (request != null) {
                     request.Method = "POST";
                     request.AllowAutoRedirect = true;
@@ -98,6 +98,5 @@ namespace PieterP.ScoreSheet.ViewModels.Services {
         private Cell<bool> _isNetworkAvailable;
         private bool _hasSent = false;
         private byte[]? _infoBytes;
-        private const string CallbackUrl = "https://score.pieterp.be/TrackBack/Register";
     }    
 }

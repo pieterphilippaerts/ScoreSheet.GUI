@@ -90,12 +90,12 @@ namespace PieterP.ScoreSheet.Installer.ViewModels {
             //    using (var parentKey = Registry.CurrentUser.OpenSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall")) {
             //        using (var ssKey = parentKey.CreateSubKey("ScoreSheet")) {
             //            ssKey.SetValue("DisplayName", "ScoreSheet");
-            //            ssKey.SetValue("Publisher", "PieterP.be");
+            //            ssKey.SetValue("Publisher", "PPong.be");
             //            ssKey.SetValue("InstallLocation", DatabaseManager.Current.BasePath);
             //            ssKey.SetValue("InstallDate", DateTime.Now.ToString("yyyyMMdd"));
             //            ssKey.SetValue("NoModify", 1);
             //            ssKey.SetValue("NoRepair", 1);
-            //            ssKey.SetValue("URLInfoAbout", "https://score.pieterp.be/");
+            //            ssKey.SetValue("URLInfoAbout", "https://score.ppong.be/");
             //            ssKey.SetValue("UninstallString", $"\"{ Path.Combine(DatabaseManager.Current.BasePath, "Launcher.exe")}\" uninstall");
             //        }
             //    }

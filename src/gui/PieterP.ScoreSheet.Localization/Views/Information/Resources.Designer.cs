@@ -79,7 +79,7 @@ namespace PieterP.ScoreSheet.Localization.Views.Information {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to ScoreSheet - https://score.pieterp.be/.
+        ///   Looks up a localized string similar to ScoreSheet - https://score.ppong.be/.
         /// </summary>
         public static string DetailedOverview_Link {
             get {
@@ -88,7 +88,7 @@ namespace PieterP.ScoreSheet.Localization.Views.Information {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to ScoreSheet - https://score.pieterp.be/.
+        ///   Looks up a localized string similar to ScoreSheet - https://score.ppong.be/.
         /// </summary>
         public static string MatchesOverview_Link {
             get {

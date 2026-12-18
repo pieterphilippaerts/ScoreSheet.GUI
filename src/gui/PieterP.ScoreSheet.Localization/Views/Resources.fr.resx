@@ -193,7 +193,7 @@
     <value>Fermer</value>
   </data>
   <data name="AboutWindow_Copyright" xml:space="preserve">
-    <value>Copyright © {0}, PieterP.be</value>
+    <value>Copyright © {0}, PPong.be</value>
   </data>
   <data name="AboutWindow_DataDirectory" xml:space="preserve">
     <value>Dossier des données</value>

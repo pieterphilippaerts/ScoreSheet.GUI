@@ -8,6 +8,7 @@ using System.Threading;
 using System.Windows.Input;
 using PieterP.ScoreSheet.Localization.Views.Settings;
 using PieterP.ScoreSheet.Model.Database;
+using Branding = PieterP.ScoreSheet.Model.Information.Branding;
 using PieterP.ScoreSheet.ViewModels.Helpers;
 using PieterP.Shared.Cells;
 
@@ -50,7 +51,7 @@ namespace PieterP.ScoreSheet.ViewModels.Settings {
                         return Resources.Language_RestartEn;
                 }
             });
-            this.OpenHelpUrl = new LaunchCommand("https://score.pieterp.be/Help/Translation");
+            this.OpenHelpUrl = new LaunchCommand(Branding.GetUrl("/Help/Translation").AbsoluteUri);
         }
 
         public IList<string> AvailableCultures { get; private set; }

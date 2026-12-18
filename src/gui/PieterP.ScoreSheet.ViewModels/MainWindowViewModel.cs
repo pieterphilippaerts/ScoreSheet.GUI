@@ -75,7 +75,7 @@ namespace PieterP.ScoreSheet.ViewModels {
             this.HideNavigation = new RelayCommand(() => _hideNavigation.Value = true);
             Print = new PrintActiveMatchCommand(this);
             OpenSettings = new OpenSettingsCommand(this);
-            this.TranslationError = new LaunchCommand("https://score.pieterp.be/Help/Translation");
+            this.TranslationError = new LaunchCommand(Branding.GetUrl("/Help/Translation").AbsoluteUri);
             this.SelectedLanguage = DatabaseManager.Current.Settings.ActiveCulture;
             this.ShowLogBook = new RelayCommand<object>(p => {
                 this.ErrorLogged.Value = false;
@@ -90,9 +90,9 @@ namespace PieterP.ScoreSheet.ViewModels {
 
             this.AppTitle = Cell.Derived(DatabaseManager.Current.Settings.HomeClub, hc => {
                 if (hc == null)
-                    return $"ScoreSheet (v{Application.Version.ToString(3)}) - PieterP.be";
+                    return $"ScoreSheet (v{Application.Version.ToString(3)}) - {Branding.Name}";
                 else
-                    return hc + $" - ScoreSheet (v{Application.Version.ToString(3)}) - PieterP.be";
+                    return hc + $" - ScoreSheet (v{Application.Version.ToString(3)}) - {Branding.Name}";
             });
 
             // initialize services

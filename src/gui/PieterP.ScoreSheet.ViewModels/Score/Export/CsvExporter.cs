@@ -34,7 +34,7 @@ namespace PieterP.ScoreSheet.ViewModels.Score.Export {
             }
         }
         public void Export(IEnumerable<CompetitiveMatchViewModel> matchVms, StringBuilder output, bool partial = false) {
-            output.AppendLine("C;Match result exported by Scoresheet, Copyright (c) PieterP.be");
+            output.AppendLine("C;Match result exported by Scoresheet, Copyright (c) " + Branding.Name);
             foreach (var match in matchVms) {
                 Export(match, output, partial);
             }

@@ -124,9 +124,9 @@
     <value>Away matches</value>
   </data>
   <data name="DetailedOverview_Link" xml:space="preserve">
-    <value>ScoreSheet - https://score.pieterp.be/</value>
+    <value>ScoreSheet - https://score.ppong.be/</value>
   </data>
   <data name="MatchesOverview_Link" xml:space="preserve">
-    <value>ScoreSheet - https://score.pieterp.be/</value>
+    <value>ScoreSheet - https://score.ppong.be/</value>
   </data>
 </root>

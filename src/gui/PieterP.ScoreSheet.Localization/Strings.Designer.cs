@@ -223,7 +223,7 @@ namespace PieterP.ScoreSheet.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to PieterP.be Theme.
+        ///   Looks up a localized string similar to PPong.be Theme.
         /// </summary>
         public static string Layout_PieterP {
             get {

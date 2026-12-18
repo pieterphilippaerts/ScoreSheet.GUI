@@ -7,7 +7,8 @@
         xmlns:local="clr-namespace:PieterP.ScoreSheet.GUI.Views"
         xmlns:controls="clr-namespace:PieterP.ScoreSheet.GUI.Views.Controls"
         mc:Ignorable="d"
-        Title="ScoreSheet - PieterP.be" Height="470" Width="525" ShowInTaskbar="False" ResizeMode="NoResize" WindowStartupLocation="CenterOwner">
+        xmlns:brand="clr-namespace:PieterP.ScoreSheet.Model.Information;assembly=PieterP.ScoreSheet.Model"
+        Title="{x:Static brand:Branding.WindowTitle}" Height="470" Width="525" ShowInTaskbar="False" ResizeMode="NoResize" WindowStartupLocation="CenterOwner">
     <Grid Margin="20">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>

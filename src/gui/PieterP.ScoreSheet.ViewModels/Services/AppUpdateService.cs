@@ -59,7 +59,7 @@ namespace PieterP.ScoreSheet.ViewModels.Services {
             this.Status.Value = UpdateStatus.Checking;
             try {
                 var ms = new MemoryStream();
-                if (!await Download(new Uri(BaseUri, UpdateUrl), ms)) {
+                if (!await Download(Branding.GetUrl("/Update"), ms)) {
                     this.Status.Value = UpdateStatus.Error;
                     return;
                 }
@@ -78,7 +78,7 @@ namespace PieterP.ScoreSheet.ViewModels.Services {
                     this.BytesDownloaded.Value = 0;
                     this.Status.Value = UpdateStatus.DownloadingUpdate;
                     ms = new MemoryStream();
-                    if (!await Download(new Uri(BaseUri, update.InstallFileUrl), ms)) {
+                    if (!await Download(Branding.GetUrl(update.InstallFileUrl), ms)) {
                         this.Status.Value = UpdateStatus.Error;
                         return;
                     }
@@ -268,8 +268,6 @@ namespace PieterP.ScoreSheet.ViewModels.Services {
         public Cell<int> BytesDownloaded { get; }
         public Cell<int> TotalBytes { get; }
 
-        private static readonly Uri BaseUri = new Uri("https://score.pieterp.be");
-        private const string UpdateUrl = "/Update";
         private object _syncroot;
         private bool _isUpdating;
         private ITimerService? _timer, _timerOnce;

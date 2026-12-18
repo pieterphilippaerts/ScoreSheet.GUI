@@ -46,7 +46,7 @@ namespace PieterP.ScoreSheet.ViewModels.Settings {
         //private void OnOpenMoreInfo() {
         //    var service = ServiceLocator.Resolve<JsonService>();
         //    var psi = new ProcessStartInfo {
-        //        FileName = "https://score.pieterp.be/Help/WebService",
+        //        FileName = "https://score.ppong.be/Help/WebService",
         //        UseShellExecute = true
         //    };
         //    Process.Start(psi);

@@ -15,9 +15,9 @@ using PieterP.Shared.Services;
 namespace PieterP.ScoreSheet.ViewModels {
     public class AboutWindowViewModel {
         public AboutWindowViewModel() {
-            this.WebsiteText = "https://score.pieterp.be/";
-            this.GitText = "https://bitbucket.org/pieterpbevttl/";
-            this.SupportText = "score@pieterp.be";
+            this.WebsiteText = Branding.BaseUri.AbsoluteUri;
+            this.GitText = "https://github.com/pieterphilippaerts/ScoreSheet.GUI";
+            this.SupportText = Branding.SupportEmail;
             this.Close = new CloseCommand();
             this.Website = new LaunchCommand(this.WebsiteText);
             this.Git = new LaunchCommand(this.GitText);

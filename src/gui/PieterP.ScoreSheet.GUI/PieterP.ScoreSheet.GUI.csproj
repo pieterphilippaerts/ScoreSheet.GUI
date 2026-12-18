@@ -8,10 +8,10 @@
     <AssemblyName>scoresheet</AssemblyName>
     <SignAssembly>false</SignAssembly>
     <Version>2026.2027.4</Version>
-    <Authors>PieterP.be</Authors>
-    <Product>PieterP.be ScoreSheet</Product>    
-    <Copyright>Copyright © 2011-2026, PieterP.be</Copyright>
-    <PackageProjectUrl>https://score.pieterp.be</PackageProjectUrl>
+    <Authors>PPong.be</Authors>
+    <Product>PPong.be ScoreSheet</Product>
+    <Copyright>Copyright © 2011-2026, PPong.be</Copyright>
+    <PackageProjectUrl>https://score.ppong.be</PackageProjectUrl>
     <ApplicationIcon>images\logo2.ico</ApplicationIcon>
     <LangVersion>9.0</LangVersion>
     <Nullable>enable</Nullable>

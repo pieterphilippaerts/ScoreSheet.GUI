@@ -7,6 +7,7 @@ using System.Net.Mail;
 using System.Text;
 using System.Threading.Tasks;
 using PieterP.ScoreSheet.Model.Database;
+using Branding = PieterP.ScoreSheet.Model.Information.Branding;
 using PieterP.Shared.Services;
 
 namespace PieterP.ScoreSheet.ViewModels.Helpers {
@@ -51,7 +52,7 @@ Deze email werd automatisch gegenereerd. Het emailadres waar deze email van gest
                 var s = DatabaseManager.Current.Settings;
                 using (var client = CreateClient()) {
                     string from = s.SmtpUsername.Value.IndexOf('@') > 0 ? s.SmtpUsername.Value : s.FreeTimeMailFrom.Value;
-                    await client.SendMailAsync(from, "score_fttest@pieterp.be", "SMTP test", $"This is a test of the SMTP settings for club { s.HomeClub.Value } ({ s.HomeClubId.Value }). Client ID = { s.UniqueId.Value }. This message is automatically generated.");
+                    await client.SendMailAsync(from, Branding.SmtpTestEmail, "SMTP test", $"This is a test of the SMTP settings for club { s.HomeClub.Value } ({ s.HomeClubId.Value }). Client ID = { s.UniqueId.Value }. This message is automatically generated.");
                     return true;
                 }
             } catch (Exception e) {
