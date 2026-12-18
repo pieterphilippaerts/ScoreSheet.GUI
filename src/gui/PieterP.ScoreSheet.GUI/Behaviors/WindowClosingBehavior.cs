@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Text;
@@ -31,11 +31,10 @@ namespace PieterP.ScoreSheet.GUI.Behaviors {
         private static void ClosedChanged(DependencyObject target, DependencyPropertyChangedEventArgs e) {
             Window? window = target as Window;            
             if (window != null) {
-                if (e.NewValue != null) {
-                    window.Closed += Window_Closed;
-                } else {
+                if (e.OldValue != null)
                     window.Closed -= Window_Closed;
-                }
+                if (e.NewValue != null)
+                    window.Closed += Window_Closed;
             }
         }
 
@@ -53,11 +52,10 @@ namespace PieterP.ScoreSheet.GUI.Behaviors {
             Window window = target as Window;
 
             if (window != null) {
-                if (e.NewValue != null) {
-                    window.Closing += Window_Closing;
-                } else {
+                if (e.OldValue != null)
                     window.Closing -= Window_Closing;
-                }
+                if (e.NewValue != null)
+                    window.Closing += Window_Closing;
             }
         }
 
