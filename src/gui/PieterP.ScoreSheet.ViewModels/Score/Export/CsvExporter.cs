@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
@@ -44,7 +44,9 @@ namespace PieterP.ScoreSheet.ViewModels.Score.Export {
             // interclub
             output.Append("I;");
             // season id
-            if (db.Settings.CurrentSeason.Value == null) {
+            if (matchVm.IsOfficial.Value) {
+                output.Append(matchVm.SeasonId);
+            } else if (db.Settings.CurrentSeason.Value == null) {
                 Logger.Log(LogType.Warning, CsvExporter_InvalidSeasonId);
                 output.Append(Application.DefaultSeasonId); // this should not happen
             } else {
