@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -341,7 +341,7 @@ namespace PieterP.ScoreSheet.Connector {
             }
             int homeScore, awayScore;
             TabTMatchDetails? details = null;
-            if (int.TryParse(match.MatchDetails.HomeScore, out homeScore) && int.TryParse(match.MatchDetails.AwayScore, out awayScore)) {
+            if (match.MatchDetails != null && int.TryParse(match.MatchDetails.HomeScore, out homeScore) && int.TryParse(match.MatchDetails.AwayScore, out awayScore)) {
                 details = new TabTMatchDetails(homeScore, awayScore, ToPlayerList(match.MatchDetails.HomePlayers?.Players), ToPlayerList(match.MatchDetails.AwayPlayers?.Players));
             }
             return new TabTMatch(match.AwayTeam, match.Date, match.DateSpecified, match.HomeTeam,
