@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing.Printing;
@@ -45,7 +45,7 @@ namespace PieterP.ScoreSheet.GUI.Services {
             return false;
         }
 
-        public bool ToPrinter(IEnumerable<object> documents, bool isLandscape, int? numCopies) {
+        public PrintOutcome ToPrinter(IEnumerable<object> documents, bool isLandscape, int? numCopies) {
             try {
                 var pd = new PrintDialog();
                 pd.PrintTicket.PageOrientation = isLandscape ? PageOrientation.Landscape : PageOrientation.Portrait;
@@ -60,7 +60,8 @@ namespace PieterP.ScoreSheet.GUI.Services {
                         pd.PrintDocument(doc.DocumentPaginator, "ScoreSheet");
                     } else { // print via adobe
                         string tempFile = DatabaseManager.Current.GetTempFilename(".pdf");
-                        ToPdfFile(documents, tempFile, isLandscape);
+                        if (!ToPdfFile(documents, tempFile, isLandscape))
+                            return PrintOutcome.Failed;
                         var adobeProcess = new Process();
                         adobeProcess.StartInfo.CreateNoWindow = true;
                         adobeProcess.StartInfo.FileName = DatabaseManager.Current.Settings.AdobePath.Value;
@@ -70,15 +71,17 @@ namespace PieterP.ScoreSheet.GUI.Services {
                         if (cc < 1 || cc > 3)
                             cc = 1;
                         for (int i = 0; i < cc; i++) {
-                            adobeProcess.Start();
+                            if (!adobeProcess.Start())
+                                return PrintOutcome.Failed;
                         }
                     }
+                    return PrintOutcome.Submitted;
                 }
-                return true;
+                return PrintOutcome.Cancelled;
             } catch (Exception e) {
                 Logger.Log(e);
+                return PrintOutcome.Failed;
             }
-            return false;
         }
 
         public bool ToXpsFile(IEnumerable<object> documents, string file, bool isLandscape = true) {
