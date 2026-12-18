@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
@@ -7,6 +7,7 @@ using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Input;
 using PieterP.ScoreSheet.Localization;
+using PieterP.ScoreSheet.Connector;
 using PieterP.ScoreSheet.Model.Database;
 using PieterP.ScoreSheet.Model.Database.Entities;
 using PieterP.ScoreSheet.ViewModels.Notifications;
@@ -46,7 +47,19 @@ namespace PieterP.ScoreSheet.ViewModels.Wizards {
                 Preview.Value = this.SelectedRefereeLayout.Value?.CreateTemplate(_match, _match.Matches, HandicapTable, _match.Matches.Count == 16);
             }
         }
-        private void OnPrint() {
+        private async void OnPrint() {
+            if (_printing)
+                return;
+            _printing = true;
+            try {
+                await PrintAsync();
+            } finally {
+                _printing = false;
+            }
+        }
+        private bool _printing;
+
+        private async Task PrintAsync() {
             bool landscape = false;
             IEnumerable<object>? documents;
             IList<string>? validationErrors = null;
@@ -78,7 +91,7 @@ namespace PieterP.ScoreSheet.ViewModels.Wizards {
                 var exporter = ServiceLocator.Resolve<IExportService>();
                 exporter.ToPrinter(documents, landscape);
                 if (this.PrintMatch.Value) {
-                    AutoUpload(validationErrors);
+                    await AutoUpload(validationErrors);
                 }
                 NotificationManager.Current.Raise(new CloseDialogNotification(true));
             }
@@ -94,11 +107,22 @@ namespace PieterP.ScoreSheet.ViewModels.Wizards {
                 }
             }
         }
-        private void AutoUpload(IList<string>? validationErrors) {
+        private async Task AutoUpload(IList<string>? validationErrors) {
             if (DatabaseManager.Current.Settings.EnableAutoUpload.Value && _match.IsOfficial.Value && _match.IsCompetitive) {
                 if (validationErrors == null) { // if there are no errors, upload the match
                     var uploader = new MatchUploader(false);
-                    uploader.Upload(_match);
+                    try {
+                        var (code, errors) = await uploader.Upload(_match);
+                        if (code != TabTErrorCode.NoError) {
+                            NotificationManager.Current.Raise(new ShowMessageNotification(
+                                Strings.Status_UploadError + "\n" + string.Join("\n", errors ?? Enumerable.Empty<string>()),
+                                NotificationTypes.Error, NotificationButtons.OK));
+                        }
+                    } catch (Exception e) {
+                        _match.UploadStatus.Value = UploadStatus.Failed;
+                        NotificationManager.Current.Raise(new ShowMessageNotification(
+                            Strings.Status_UploadError + "\n" + e.Message, NotificationTypes.Error, NotificationButtons.OK));
+                    }
                 } else {
                     NotificationManager.Current.Raise(new ShowMessageNotification(Strings.Print_AutoUploadSkipped, NotificationTypes.Exclamation, NotificationButtons.OK));
                 }

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Text;
 using System.Threading.Tasks;
@@ -19,6 +19,8 @@ namespace PieterP.ScoreSheet.ViewModels.Score.Export {
             var connectorResult = await connectorFactory.Create(showUi: _showUi);
             var connector = connectorResult.Connector;
             if (connector == null) {
+                foreach (var match in matches)
+                    match.UploadStatus.Value = UploadStatus.Failed;
                 return (connectorResult.ErrorCode, new string[] {
                     connectorResult.ErrorCode == TabTErrorCode.InvalidCredentials ? Errors.MatchUploader_NoCredentials : Errors.MatchUploader_GeneralError
                 });
