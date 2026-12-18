@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text;
@@ -47,8 +47,9 @@ namespace PieterP.ScoreSheet.Model.Database.Entities {
         }
         public static bool ToFile(Match match, string file) {
             try {
-                var json = DataSerializer.Serialize<Match>(match);
-                File.WriteAllText(file, json, Encoding.UTF8);
+                var bytes = DataSerializer.SerializeToBytes(match);
+                bool preserveOriginal = File.Exists(file) && FromFile(file) == null;
+                AtomicFile.WriteAllBytes(file, bytes, preserveOriginal);
                 return true;
             } catch (Exception e) {
                 Logger.Log(e);

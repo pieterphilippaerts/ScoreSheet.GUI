@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -43,9 +43,7 @@ namespace PieterP.ScoreSheet.Model.Database {
         }
         public void Save() {
             var jsonBytes = DataSerializer.SerializeToBytes(Database);
-            using (var stream = File.Create(FullPath)) {
-                stream.Write(jsonBytes, 0, jsonBytes.Length);
-            }
+            AtomicFile.WriteAllBytes(FullPath, jsonBytes, ReadErrorOnInit);
         }
 
 #region GetProp
