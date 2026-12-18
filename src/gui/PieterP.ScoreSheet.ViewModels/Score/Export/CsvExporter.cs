@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
@@ -156,7 +156,7 @@ namespace PieterP.ScoreSheet.ViewModels.Score.Export {
                 if (matchVm.Comments.Value.Length > 0) {
                     output.Append(';');
                     output.Append('"');
-                    output.Append(matchVm.Comments.Value.Replace(@"\", @"\\").Replace("\r\n", @"\n").Replace('"', '\''));
+                    output.Append(matchVm.Comments.Value.Replace(@"\", @"\\").Replace("\r\n", @"\n").Replace("\n", @"\n").Replace("\r", @"\n").Replace('"', '\''));
                     output.Append('"');
                 }
             }
