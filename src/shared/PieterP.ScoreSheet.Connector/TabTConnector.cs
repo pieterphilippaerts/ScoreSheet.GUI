@@ -142,7 +142,7 @@ namespace PieterP.ScoreSheet.Connector {
             var current = seasons.Where(c => c.IsCurrent).ToList();
             if (seasons.Count == 0 || current.Count > 1) {
                 _seasons = null;
-                throw new InvalidOperationException(TabT_SeasonsWarning);
+                throw new InvalidOperationException(seasons.Count == 0 ? TabT_SeasonsWarning : TabT_ConflictingSeasons);
             }
             _activeSeason = current.Count == 1 ? current[0] : seasons.OrderByDescending(c => c.Id).First();
             return _activeSeason;
