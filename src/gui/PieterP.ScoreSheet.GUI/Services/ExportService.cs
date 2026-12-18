@@ -69,9 +69,16 @@ namespace PieterP.ScoreSheet.GUI.Services {
                         selectedPages = pages.Skip(from - 1).Take(to - from + 1).ToList();
                     }
                     int cc = pd.PrintTicket.CopyCount ?? 1;
-                    if (cc < 1)
-                        throw new ArgumentOutOfRangeException(nameof(pd.PrintTicket.CopyCount));
+                    if (cc < 1) {
+                        MessageBox.Show(Errors.Print_InvalidCopyCount);
+                        return false;
+                    }
                     if (DatabaseManager.Current.Settings.PrintDirect.Value || !File.Exists(DatabaseManager.Current.Settings.AdobePath.Value)) {
+                        int? maxCopies = pd.PrintQueue.GetPrintCapabilities().MaxCopyCount;
+                        if (maxCopies.HasValue && cc > maxCopies.Value) {
+                            MessageBox.Show(Errors.Print_InvalidCopyCount);
+                            return false;
+                        }
                         var doc = ToDocument(selectedPages, isLandscape);
                         pd.PrintDocument(doc.DocumentPaginator, "ScoreSheet");
                     } else { // print via adobe
