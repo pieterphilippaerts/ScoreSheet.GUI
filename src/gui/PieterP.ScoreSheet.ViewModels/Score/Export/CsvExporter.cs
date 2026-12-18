@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
@@ -40,6 +40,8 @@ namespace PieterP.ScoreSheet.ViewModels.Score.Export {
             }
         }
         public void Export(CompetitiveMatchViewModel matchVm, StringBuilder output, bool partial = false) {
+            if (matchVm.HomeTeam.Forfeit.Value && matchVm.AwayTeam.Forfeit.Value)
+                throw new InvalidOperationException(Validation_DoubleForfeit);
             var db = DatabaseManager.Current;
             // interclub
             output.Append("I;");

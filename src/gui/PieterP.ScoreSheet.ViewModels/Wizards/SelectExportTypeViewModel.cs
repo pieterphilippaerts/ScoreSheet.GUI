@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -24,6 +24,10 @@ namespace PieterP.ScoreSheet.ViewModels.Wizards {
             bool exported = false;
             switch (parameter) {
                 case "CSV":
+                    if (_selectedMatches.Any(m => m.HomeTeam.Forfeit.Value && m.AwayTeam.Forfeit.Value)) {
+                        NotificationManager.Current.Raise(new ShowMessageNotification(Validation_DoubleForfeit, NotificationTypes.Error));
+                        return;
+                    }
                     var csvPath = GetSavePath("Comma-separated values (*.csv)|*.csv", "export.csv");
                     if (csvPath != null) {
                         var exporter = new CsvExporter();

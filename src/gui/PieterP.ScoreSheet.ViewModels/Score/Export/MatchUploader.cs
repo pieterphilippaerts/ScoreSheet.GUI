@@ -1,5 +1,6 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using PieterP.ScoreSheet.Connector;
@@ -15,6 +16,11 @@ namespace PieterP.ScoreSheet.ViewModels.Score.Export {
             _showUi = showUi;
         }
         public async Task<(TabTErrorCode, IEnumerable<string>)> Upload(params CompetitiveMatchViewModel[] matches) {
+            if (matches.Any(m => m.HomeTeam.Forfeit.Value && m.AwayTeam.Forfeit.Value)) {
+                foreach (var match in matches.Where(m => m.HomeTeam.Forfeit.Value && m.AwayTeam.Forfeit.Value))
+                    match.UploadStatus.Value = UploadStatus.Failed;
+                return (TabTErrorCode.DataError, new[] { Errors.Validation_DoubleForfeit });
+            }
             var connectorFactory = ServiceLocator.Resolve<IConnectorFactory>();
             var connectorResult = await connectorFactory.Create(showUi: _showUi);
             var connector = connectorResult.Connector;
