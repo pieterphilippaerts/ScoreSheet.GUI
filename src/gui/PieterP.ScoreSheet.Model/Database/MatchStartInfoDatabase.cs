@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -23,17 +23,17 @@ namespace PieterP.ScoreSheet.Model.Database {
                 if (date != null) {
                     // fill index by date
                     List<MatchStartInfo> mad;
-                    if (!_dateIndex.TryGetValue(date.Value, out mad)) {
+                    if (!_dateIndex.TryGetValue(date.Value.Date, out mad)) {
                         mad = new List<MatchStartInfo>();
-                        _dateIndex[date.Value] = mad;
+                        _dateIndex[date.Value.Date] = mad;
                     }
                     mad.Add(c);
                 } else if (c.WeekStart != null) {
                     // fill index of byes (by weekstart)
                     List<MatchStartInfo> bm;
-                    if (!_byes.TryGetValue(c.WeekStart.Value, out bm)) {
+                    if (!_byes.TryGetValue(c.WeekStart.Value.Date, out bm)) {
                         bm = new List<MatchStartInfo>();
-                        _byes[c.WeekStart.Value] = bm;
+                        _byes[c.WeekStart.Value.Date] = bm;
                     }
                     bm.Add(c);
                 } else {
@@ -87,13 +87,13 @@ namespace PieterP.ScoreSheet.Model.Database {
                 return Enumerable.Empty<MatchStartInfo>();
             
             List<MatchStartInfo> ret;
-            if (_dateIndex.TryGetValue(date, out var list)) {
+            if (_dateIndex.TryGetValue(date.Date, out var list)) {
                 ret = list.Where(m => !homeOnly || m.HomeClub == homeClub).ToList();
             } else {
                 ret = new List<MatchStartInfo>();
             }
             if (includeBye) {
-                if (_byes.TryGetValue(date.FindStartOfWeek(), out var byeList)) {
+                if (_byes.TryGetValue(date.Date.FindStartOfWeek(), out var byeList)) {
                     ret.AddRange(byeList);
                 }
             }
