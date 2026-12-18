@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Text;
 using PieterP.ScoreSheet.ViewModels.Score.MatchSystems;
@@ -9,6 +9,8 @@ namespace PieterP.ScoreSheet.ViewModels.Score.Validations {
     public class MatchValidator {
         public IList<string>? Validate(CompetitiveMatchViewModel matchVm) {
             var errors = new List<string>();
+            if (matchVm.HomeTeam.Forfeit.Value && matchVm.AwayTeam.Forfeit.Value)
+                errors.Add(Validation_DoubleForfeit);
             var validations = new List<Validation>();            
             var vmms = matchVm.MatchSystem as VMMatchSystem;
             if (vmms != null) {

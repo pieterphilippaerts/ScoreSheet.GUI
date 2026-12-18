@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -67,7 +67,10 @@ namespace PieterP.ScoreSheet.ViewModels.Score {
             var system = _viewModel.MatchSystem;
             int totalHomeWins = 0, totalAwayWins = 0;
             bool hasErrors = false, hasIncomplete = false;
-            if (_viewModel.HomeTeam.IsBye.Value || _viewModel.AwayTeam.IsBye.Value) {
+            if (_viewModel.HomeTeam.Forfeit.Value && _viewModel.AwayTeam.Forfeit.Value) {
+                hasErrors = true;
+                AssertEmptyMatch(0, 0);
+            } else if (_viewModel.HomeTeam.IsBye.Value || _viewModel.AwayTeam.IsBye.Value) {
                 totalHomeWins = 0;
                 totalAwayWins = 0;
                 hasErrors = false;
@@ -179,6 +182,8 @@ namespace PieterP.ScoreSheet.ViewModels.Score {
         
         public (WonResult Result, int HomeSets, int AwaySets) WhoWon(IList<SetInfo> sets, MatchSystem system) {
             int setsLeft = 0, setsRight = 0;
+            if (_viewModel.HomeTeam.Forfeit.Value && _viewModel.AwayTeam.Forfeit.Value)
+                return (WonResult.Error, 0, 0);
             if (_viewModel.HomeTeam.Forfeit.Value) {
                 return (WonResult.AwayWithWO, setsLeft, setsRight);
             } else if (_viewModel.AwayTeam.Forfeit.Value) {
@@ -253,7 +258,9 @@ namespace PieterP.ScoreSheet.ViewModels.Score {
                 return (matchResult, setsLeft, setsRight);
             }
         }
-        public WonResult WhoWon(int setIndex, SetInfo set) {            
+        public WonResult WhoWon(int setIndex, SetInfo set) {
+            if (_viewModel.HomeTeam.Forfeit.Value && _viewModel.AwayTeam.Forfeit.Value)
+                return WonResult.Error;
             if (_viewModel.HomeTeam.Forfeit.Value) {
                 return WonResult.AwayWithWO;
             }

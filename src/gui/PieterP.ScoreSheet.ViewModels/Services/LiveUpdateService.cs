@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Collections.Specialized;
 using System.Linq;
@@ -42,6 +42,8 @@ namespace PieterP.ScoreSheet.ViewModels.Services {
         }
 
         public async void Export(CompetitiveMatchViewModel match) {
+            if (match.HomeTeam.Forfeit.Value && match.AwayTeam.Forfeit.Value)
+                return;
             if (_canUpload.Value) {
                 if (DatabaseManager.Current.Settings.EnableLiveUpdatesForSuperOnly.Value && match.Level.Value.Id != LevelEnum.Super)
                     return;
