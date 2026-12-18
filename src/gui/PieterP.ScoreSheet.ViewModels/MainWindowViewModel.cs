@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
@@ -268,7 +268,7 @@ namespace PieterP.ScoreSheet.ViewModels {
 
         internal void AddMatch(CompetitiveMatchViewModel m) {
             if (m.IsOfficial.Value) {
-                if (ActiveMatches.Any(c => c.IsOfficial.Value && c.UniqueId == m.UniqueId))
+                if (ActiveMatches.Any(c => c.IsOfficial.Value && c.SeasonId == m.SeasonId && c.UniqueId == m.UniqueId))
                     return; // the official match is already open
             } else if (m.Filename.Value != null) {
                 if (ActiveMatches.Any(c => !c.IsOfficial.Value && c.Filename.Value == m.Filename.Value))

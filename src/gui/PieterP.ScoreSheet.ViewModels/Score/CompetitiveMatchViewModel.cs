@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
@@ -201,6 +201,7 @@ namespace PieterP.ScoreSheet.ViewModels.Score {
         }
         protected void Initialize(MatchSystem system) {
             this.IsInitializing = true;
+            this.SeasonId = DatabaseManager.Current.OfficialSeasonId;
             this.Score = new ScoreCalculator(this);
             this.Score.Result.ValueChanged += () => {
                 if (this.Score.Result.Value != Winner.Error && this.Score.Result.Value != Winner.Incomplete && this.EndHour.Value.Length == 0 && !(this.HomeTeam.IsBye.Value || this.AwayTeam.IsBye.Value))
@@ -374,7 +375,7 @@ namespace PieterP.ScoreSheet.ViewModels.Score {
                 if (UniqueId != null && UniqueId.Length > 0) {
                     var exporter = new MatchExporter();
                     if (IsOfficial.Value) {
-                        DatabaseManager.Current.OfficialMatches[UniqueId] = exporter.ToMatch(this);
+                        DatabaseManager.Current.GetOfficialMatches(SeasonId)[UniqueId] = exporter.ToMatch(this);
                         Logger.Log(LogType.Debug, Safe.Format(Strings.CompetitiveMatch_MatchSaved, DateTime.Now.ToString("HH:mm:ss")));
                     } else {
                         DatabaseManager.Current.MatchBackup[UniqueId] = exporter.ToMatch(this);
@@ -548,6 +549,7 @@ namespace PieterP.ScoreSheet.ViewModels.Score {
         public Cell<string> Comments { get; private set; }
         public ObservableCollection<MatchInfo> Matches { get; private set; }
         public string UniqueId { get; private set; }
+        public int SeasonId { get; private set; }
         public int PlayerCategory { get; private set; }
         public Cell<bool> Dirty { get; private set; }
         public Cell<string?> Filename { get; private set; }

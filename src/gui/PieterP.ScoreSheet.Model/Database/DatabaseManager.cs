@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -28,9 +28,8 @@ namespace PieterP.ScoreSheet.Model.Database {
         public DatabaseManager(string profile, string? basePath = null, string? officialMatchesPath = null, string? backupPath = null) {
             ActiveProfile = profile;
             _basePath = TryCreateDirectory(basePath);
-            _officialMatchesPath = TryCreateDirectory(officialMatchesPath);
+            _officialMatchesPathOverride = TryCreateDirectory(officialMatchesPath);
             _backupPath = TryCreateDirectory(backupPath);
-            _officialMatches = new Lazy<MatchDatabase>(() => new MatchDatabase(OfficialMatchesPath));
             _matchBackup = new Lazy<MatchDatabase>(() => new MatchDatabase(BackupPath));
         }
 
@@ -80,12 +79,18 @@ namespace PieterP.ScoreSheet.Model.Database {
         }
         private Lazy<MatchStartInfoDatabase> _matchStartInfo = new Lazy<MatchStartInfoDatabase>();
 
-        public MatchDatabase OfficialMatches {
-            get {
-                return _officialMatches.Value;
+        public int OfficialSeasonId => Settings.CurrentSeason.Value?.Id ?? Application.DefaultSeasonId;
+        public MatchDatabase OfficialMatches => GetOfficialMatches(OfficialSeasonId);
+
+        public MatchDatabase GetOfficialMatches(int seasonId) {
+            var path = GetOfficialMatchesPath(seasonId);
+            if (!_officialMatches.TryGetValue(path, out var database)) {
+                database = new MatchDatabase(path);
+                _officialMatches.Add(path, database);
             }
+            return database;
         }
-        private readonly Lazy<MatchDatabase> _officialMatches;
+        private readonly Dictionary<string, MatchDatabase> _officialMatches = new Dictionary<string, MatchDatabase>();
 
         public MatchDatabase MatchBackup {
             get {
@@ -209,21 +214,14 @@ namespace PieterP.ScoreSheet.Model.Database {
         }
         private string? _activeProfilePath;
 
-        public string OfficialMatchesPath {
-            get {
-                if (_officialMatchesPath == null) {
-                    var season = Application.DefaultSeasonId;
-                    if (Settings.CurrentSeason.Value != null) {
-                        season = Settings.CurrentSeason.Value.Id;
-                    }
-                    _officialMatchesPath = Path.Combine(ActiveProfilePath, "official", season.ToString());
-                    if (!Directory.Exists(_officialMatchesPath))
-                        Directory.CreateDirectory(_officialMatchesPath);
-                }
-                return _officialMatchesPath;
-            }
+        public string OfficialMatchesPath => GetOfficialMatchesPath(OfficialSeasonId);
+
+        private string GetOfficialMatchesPath(int seasonId) {
+            var path = _officialMatchesPathOverride ?? Path.Combine(ActiveProfilePath, "official", seasonId.ToString());
+            Directory.CreateDirectory(path);
+            return path;
         }
-        private string? _officialMatchesPath;
+        private readonly string? _officialMatchesPathOverride;
 
         public string BackupPath {
             get {
