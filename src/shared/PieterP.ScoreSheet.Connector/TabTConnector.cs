@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -47,7 +47,6 @@ namespace PieterP.ScoreSheet.Connector {
 
         #region Information
         public async Task<(TabTErrorCode ErrorCode, TabTInfo? Info)> TestAsync() {
-            Count(nameof(_fetcher.TestAsync));
             var testRequest = new TabTService.TestRequest();            
             testRequest.Credentials = _credentials;
 
