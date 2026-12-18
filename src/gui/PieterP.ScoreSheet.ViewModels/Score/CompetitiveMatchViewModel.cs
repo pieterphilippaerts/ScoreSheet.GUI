@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
@@ -350,25 +350,48 @@ namespace PieterP.ScoreSheet.ViewModels.Score {
             dest.ClubId.Value = spi.ParentTeam.ClubId.Value;
             dest.ClubName.Value = DatabaseManager.Current.Clubs[dest.ClubId.Value]?.Name ?? "";
         }
-        protected async void DataChanged() {
-            if (IsInitializing)
+        protected void DataChanged() {
+            if (IsInitializing || _closed)
                 return;
 
-            // always wait a second before saving; intermediate DataChanged events are ignored
-            lock (this) {
-                if (_isSaveScheduled)
-                    return;
-
-                _isSaveScheduled = true;
-            }
-            await Task.Delay(1000);
-            
-            SaveData();
             Dirty.Value = true;
-            lock (this) {
-                _isSaveScheduled = false;
+            if (UploadStatus.Value == ViewModels.Score.UploadStatus.Uploaded)
+                UploadStatus.Value = ViewModels.Score.UploadStatus.None;
+            if (_pendingSave != null)
+                return;
+
+            var cancellation = new CancellationTokenSource();
+            _saveCancellation = cancellation;
+            _pendingSave = SaveAfterDelay(cancellation);
+        }
+
+        private async Task SaveAfterDelay(CancellationTokenSource cancellation) {
+            try {
+                await Task.Delay(1000, cancellation.Token);
+                if (!cancellation.IsCancellationRequested)
+                    SaveData();
+            } catch (OperationCanceledException) when (cancellation.IsCancellationRequested) {
+                // A manual save or close replaced the pending save.
+            } finally {
+                if (_saveCancellation == cancellation) {
+                    _saveCancellation = null;
+                    _pendingSave = null;
+                }
+                cancellation.Dispose();
             }
         }
+
+        private void CancelPendingSave() {
+            var cancellation = _saveCancellation;
+            _saveCancellation = null;
+            _pendingSave = null;
+            cancellation?.Cancel();
+        }
+
+        internal void MarkFileSaved() {
+            CancelPendingSave();
+        }
+
         private void SaveData() {
             try {
                 if (UniqueId != null && UniqueId.Length > 0) {
@@ -386,6 +409,11 @@ namespace PieterP.ScoreSheet.ViewModels.Score {
             }
         }
         public void Close() {
+            bool hadPendingSave = _pendingSave != null;
+            _closed = true;
+            CancelPendingSave();
+            if (IsOfficial.Value && hadPendingSave)
+                SaveData();
             if (!IsOfficial.Value) {
                 DatabaseManager.Current.MatchBackup[UniqueId] = null; // remove backup
             }
@@ -564,7 +592,9 @@ namespace PieterP.ScoreSheet.ViewModels.Score {
         public Cell<int> WatermarkSize => DatabaseManager.Current.Settings.WatermarkSize;
         public Cell<double> WatermarkOpacity => DatabaseManager.Current.Settings.WatermarkOpacity;
 
-        private bool _isSaveScheduled;
+        private Task? _pendingSave;
+        private CancellationTokenSource? _saveCancellation;
+        private bool _closed;
     }
     public enum MatchStatus {
         None,
