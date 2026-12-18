@@ -1,4 +1,4 @@
-﻿/*
+/*
  *   Code gratuitously stolen from my dear friend Frédéric Vogels
  */
 
@@ -199,9 +199,11 @@ namespace PieterP.Shared.Cells {
 
         public static Cell<R> Derived<T, R>( IEnumerable<Cell<T>> cells, Func<IEnumerable<T>, R> function )
         {
-            var derived = new Derived<R>( () => function( cells.Select( cell => cell.Value ) ) );
+            // Membership is fixed when the derived cell is created.
+            var inputs = cells.ToArray();
+            var derived = new Derived<R>( () => function( inputs.Select( cell => cell.Value ) ) );
 
-            foreach ( var cell in cells )
+            foreach ( var cell in inputs )
             {
                 RegisterObserver( derived, cell );
             }
