@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
@@ -14,20 +14,17 @@ namespace PieterP.ScoreSheet.Localization {
         public static string? ToLocalizedRanking(string? ranking) {
             if (ranking == null)
                 return null;
-            if (_currentCulture == null) {
-                _currentCulture = Thread.CurrentThread.CurrentUICulture;
-            }
+            var currentCulture = Thread.CurrentThread.CurrentUICulture;
             if (ranking.ToUpper() == "NC") {
-                if (_currentCulture.Name == "nl-BE") {
+                if (currentCulture.Name == "nl-BE") {
                     return "NG";
                 }
             } else if (ranking.ToUpper() == "NG") {
-                if (_currentCulture.Name != "nl-BE") {
+                if (currentCulture.Name != "nl-BE") {
                     return "NC";
                 }
             }
             return ranking;
         }
-        private static CultureInfo? _currentCulture;
     }
 }
