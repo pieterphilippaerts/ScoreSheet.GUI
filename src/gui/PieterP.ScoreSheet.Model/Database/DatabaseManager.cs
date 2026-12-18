@@ -18,8 +18,33 @@ namespace PieterP.ScoreSheet.Model.Database {
                 return ServiceLocator.Resolve<DatabaseManager>();
             }
         }
-        public DatabaseManager(string profile) {
+        public DatabaseManager(string profile) : this(profile, null) { }
+
+        /// <summary>
+        /// Overrides the ScoreSheet root and, optionally, the exact directories for
+        /// official matches and backups. Omitted or unusable directories use the
+        /// normal layout. Register this instance before accessing profile databases.
+        /// </summary>
+        public DatabaseManager(string profile, string? basePath = null, string? officialMatchesPath = null, string? backupPath = null) {
             ActiveProfile = profile;
+            _basePath = TryCreateDirectory(basePath);
+            _officialMatchesPath = TryCreateDirectory(officialMatchesPath);
+            _backupPath = TryCreateDirectory(backupPath);
+            _officialMatches = new Lazy<MatchDatabase>(() => new MatchDatabase(OfficialMatchesPath));
+            _matchBackup = new Lazy<MatchDatabase>(() => new MatchDatabase(BackupPath));
+        }
+
+        private static string? TryCreateDirectory(string? path) {
+            if (string.IsNullOrWhiteSpace(path))
+                return null;
+
+            try {
+                return Directory.CreateDirectory(path).FullName;
+            } catch (Exception ex) when (ex is ArgumentException || ex is NotSupportedException ||
+                ex is IOException || ex is UnauthorizedAccessException || ex is System.Security.SecurityException) {
+                // Leave the cached path unset so its getter uses the default location.
+                return null;
+            }
         }
         public SettingsDatabase Settings { 
             get {
@@ -60,14 +85,14 @@ namespace PieterP.ScoreSheet.Model.Database {
                 return _officialMatches.Value;
             }
         }
-        private Lazy<MatchDatabase> _officialMatches = new Lazy<MatchDatabase>(() => new MatchDatabase(DatabaseManager.Current.OfficialMatchesPath));
+        private readonly Lazy<MatchDatabase> _officialMatches;
 
         public MatchDatabase MatchBackup {
             get {
                 return _matchBackup.Value;
             }
         }
-        private Lazy<MatchDatabase> _matchBackup = new Lazy<MatchDatabase>(() => new MatchDatabase(DatabaseManager.Current.BackupPath));
+        private readonly Lazy<MatchDatabase> _matchBackup;
 
         public CultureDatabase CultureSettings{
             get {

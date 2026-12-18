@@ -35,10 +35,9 @@ namespace PieterP.ScoreSheet.Tests.ViewModelsTests.Score.Export
 
             ServiceLocator.RegisterInstance<ITimerService>(new TestTimerService());
 
-            var database = new DatabaseManager("CsvExporterTests");
-            var basePathField = typeof(DatabaseManager).GetField("_basePath", BindingFlags.Instance | BindingFlags.NonPublic);
-            Assert.IsNotNull(basePathField, "The test fixture could not isolate the database base path.");
-            basePathField.SetValue(database, _temporaryDirectory);
+            var database = new DatabaseManager("CsvExporterTests", _temporaryDirectory);
+            Assert.AreEqual(Path.GetFullPath(_temporaryDirectory), database.BasePath,
+                "The test fixture could not isolate the database base path.");
             ServiceLocator.RegisterInstance(database);
 
             _logger = new Logger(Path.Combine(_temporaryDirectory, "test.log"), false);
