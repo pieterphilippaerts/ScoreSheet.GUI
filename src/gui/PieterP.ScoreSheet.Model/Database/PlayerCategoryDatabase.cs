@@ -1,4 +1,4 @@
-﻿using PieterP.ScoreSheet.Model.Database.Entities;
+using PieterP.ScoreSheet.Model.Database.Entities;
 using PieterP.ScoreSheet.Model.Information;
 using System;
 using System.Collections;
@@ -44,13 +44,17 @@ namespace PieterP.ScoreSheet.Model.Database {
         public int Men {
             get {
                 if (_men == null) {
-                    _men = this.FirstOrDefault(cat => (cat.MinimumAge ?? 0) <= 0 && (cat.MaximumAge ?? 100) >= 100 && cat.Sex == "*")?.UniqueIndex;
-                    if (_men == null)
-                        _men = this.FirstOrDefault(cat => (cat.MinimumAge ?? 0) <= 0 && (cat.MaximumAge ?? 100) >= 100 && cat.Sex == "M")?.UniqueIndex;
+                    _men = GetDefaultCategory(this);
                 }
                 return _men ?? Application.DefaultMenCategoryId;
             }
         }
+        internal static int GetDefaultCategory(IEnumerable<PlayerCategory> categories) {
+            return categories.FirstOrDefault(cat => (cat.MinimumAge ?? 0) <= 0 && (cat.MaximumAge ?? 100) >= 100 && cat.Sex == "*")?.UniqueIndex
+                ?? categories.FirstOrDefault(cat => (cat.MinimumAge ?? 0) <= 0 && (cat.MaximumAge ?? 100) >= 100 && cat.Sex == "M")?.UniqueIndex
+                ?? Application.DefaultMenCategoryId;
+        }
+
         private int? _women;
         public int Women {
             get {

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -149,6 +149,49 @@ namespace PieterP.ScoreSheet.Model.Database {
             if (mule.PlayerCategories != null)
                 PlayerCategories.Update(mule.PlayerCategories);
         }
+        internal void ApplyClubData(string? homeClub, string? homeClubId, Season? season,
+            List<MemberList> members, List<Club> clubs, List<MatchStartInfo> matches, List<PlayerCategory>? categories) {
+            // Validate all objects required by the database indexes before touching the files.
+            if (members.Any(m => m == null || m.Entries == null || m.Entries.Any(e => e == null))
+                || clubs.Any(c => c == null) || matches.Any(m => m == null)
+                || (categories != null && categories.Any(c => c == null)))
+                throw new InvalidDataException("Invalid or missing data in the club dataset.");
+
+            var settings = DataSerializer.Deserialize<Settings>(DataSerializer.Serialize(Settings.Database));
+            settings.HomeClub = homeClub;
+            settings.HomeClubId = homeClubId;
+            settings.CurrentSeason = season;
+
+            using (var transaction = new ProfileFileTransaction()) {
+                transaction.Stage(Members, members);
+                transaction.Stage(Clubs, clubs);
+                transaction.Stage(MatchStartInfo, matches);
+                if (categories != null)
+                    transaction.Stage(PlayerCategories, categories);
+                transaction.Stage(Settings, settings);
+                transaction.Commit();
+            }
+
+            // All files were installed successfully. Initialize the live indexes before notifying observers.
+            Members.ApplyStagedData(members);
+            Clubs.ApplyStagedData(clubs);
+            MatchStartInfo.ApplyStagedData(matches);
+            if (categories != null)
+                PlayerCategories.ApplyStagedData(categories);
+            Settings.ApplyClubSelection(settings);
+            if (categories != null)
+                PlayerCategories.NotifyStagedUpdate();
+            Members.NotifyStagedUpdate();
+            Clubs.NotifyStagedUpdate();
+            MatchStartInfo.NotifyStagedUpdate();
+            Settings.NotifyClubSelection();
+        }
+
+        public Task<List<Club>?> DownloadClubs(Season? season) {
+            cancellationTokenSource = new CancellationTokenSource();
+            return new TabTUpdater().DownloadClubs(cancellationTokenSource.Token, season);
+        }
+
         public Task<bool> UpdateClubs(Season? season) {
             cancellationTokenSource = new CancellationTokenSource();
             var updater = new TabTUpdater();
