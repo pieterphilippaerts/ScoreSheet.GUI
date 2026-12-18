@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -123,23 +123,28 @@ namespace PieterP.ScoreSheet.Connector {
                 Logger.Log(LogType.Warning, TabT_SeasonsWarning);
                 return Enumerable.Empty<TabTSeason>();
             }
-            _seasons = new List<TabTSeason>();
+            var seasons = new List<TabTSeason>();
             foreach (var s in entries) {
                 if (int.TryParse(s.Season, out var sid)) {
-                    _seasons.Add(new TabTSeason(sid, s.Name, s.IsCurrent));
+                    seasons.Add(new TabTSeason(sid, s.Name, s.IsCurrent));
                 } else {
                     Logger.Log(LogType.Warning, Safe.Format(TabT_SeasonIdError, s.Season, s.Name));
                 }
             }
-            return _seasons;
+            if (seasons.Count > 0)
+                _seasons = seasons;
+            return seasons;
         }
         public async Task<TabTSeason> GetActiveSeason() {
             if (_activeSeason != null)
                 return _activeSeason;
-            var seasons = await GetSeasonsAsync();
-            _activeSeason = seasons.Where(c => c.IsCurrent).SingleOrDefault();
-            if (_activeSeason == null)
-                _activeSeason = seasons.OrderByDescending(c => c.Id).First();
+            var seasons = (await GetSeasonsAsync()).ToList();
+            var current = seasons.Where(c => c.IsCurrent).ToList();
+            if (seasons.Count == 0 || current.Count > 1) {
+                _seasons = null;
+                throw new InvalidOperationException(seasons.Count == 0 ? TabT_SeasonsWarning : TabT_ConflictingSeasons);
+            }
+            _activeSeason = current.Count == 1 ? current[0] : seasons.OrderByDescending(c => c.Id).First();
             return _activeSeason;
         }
         private static TabTSeason? _activeSeason = null;
