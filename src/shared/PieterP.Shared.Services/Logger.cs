@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.IO;
@@ -54,31 +54,41 @@ namespace PieterP.Shared.Services {
 
             // write exceptions to disk (or write everything to disk, if we're in a debug session)
             if (_logfile != null && (type == LogType.Exception || _isDebug)) {
-                if (File.Exists(_logfile)) {
-                    var fi = new FileInfo(_logfile);
-                    if (fi.Length > MaxFileSize) { // truncate file; do not let the log grow indefinitely
-                        using (var reader = fi.Open(FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
-                        using (var writer = fi.Open(FileMode.Open, FileAccess.Write, FileShare.ReadWrite)) {
-                            writer.Seek(0, SeekOrigin.Begin);
-                            reader.Seek(-TruncateFileSize, SeekOrigin.End);
+                lock (_diskLock) {
+                    try {
+                        if (File.Exists(_logfile)) {
+                            var fi = new FileInfo(_logfile);
+                            if (fi.Length > MaxFileSize) { // truncate file; do not let the log grow indefinitely
+                                using (var reader = fi.Open(FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
+                                using (var writer = fi.Open(FileMode.Open, FileAccess.Write, FileShare.ReadWrite)) {
+                                    writer.Seek(0, SeekOrigin.Begin);
+                                    reader.Seek(-TruncateFileSize, SeekOrigin.End);
 
-                            var readTotal = 0;
-                            byte[] buffer = new byte[4096 * 16];
-                            int read = reader.Read(buffer, 0, Math.Min(buffer.Length, TruncateFileSize - readTotal));
-                            while (readTotal < TruncateFileSize && read > 0) {
-                                writer.Write(buffer, 0, read);
-                                readTotal += read;
-                                read = reader.Read(buffer, 0, Math.Min(buffer.Length, TruncateFileSize - readTotal));
+                                    var readTotal = 0;
+                                    byte[] buffer = new byte[4096 * 16];
+                                    int read = reader.Read(buffer, 0, Math.Min(buffer.Length, TruncateFileSize - readTotal));
+                                    while (readTotal < TruncateFileSize && read > 0) {
+                                        writer.Write(buffer, 0, read);
+                                        readTotal += read;
+                                        read = reader.Read(buffer, 0, Math.Min(buffer.Length, TruncateFileSize - readTotal));
+                                    }
+                                    // truncation done;
+                                    writer.SetLength(TruncateFileSize);
+                                }
                             }
-                            // truncation done; 
-                            writer.SetLength(TruncateFileSize);
                         }
+                        using (var fsw = File.AppendText(_logfile)) {
+                            fsw.WriteLine("{0} entry at {1}", type.ToString(), DateTime.Now.ToString("dd-MMM-yyyy HH:mm:ss"));
+                            fsw.WriteLine(message);
+                            fsw.WriteLine("---");
+                        }
+                    } catch (IOException e) {
+                        Debug.WriteLine(e);
+                    } catch (UnauthorizedAccessException e) {
+                        Debug.WriteLine(e);
+                    } catch (System.Security.SecurityException e) {
+                        Debug.WriteLine(e);
                     }
-                }
-                using (var fsw = File.AppendText(_logfile)) {
-                    fsw.WriteLine("{0} entry at {1}", type.ToString(), DateTime.Now.ToString("dd-MMM-yyyy HH:mm:ss"));
-                    fsw.WriteLine(message);
-                    fsw.WriteLine("---");
                 }
             }
 
@@ -86,7 +96,7 @@ namespace PieterP.Shared.Services {
             _logEntries.Add(new LogEntry(type, message, DateTime.Now));
             this.LatestMessage.Value = message;
 
-            if (type == LogType.Exception) 
+            if (type == LogType.Exception)
                 OnError?.Invoke(message);
         }
 
@@ -98,6 +108,7 @@ namespace PieterP.Shared.Services {
 
         public delegate void OnErrorEventDelegate(string message);
 
+        private static readonly object _diskLock = new object();
         private string _logfile;
         private bool _isDebug;
         private const int MaxFileSize = 1024 * 1024;        // if the log file is larger than this size...
