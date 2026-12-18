@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -180,7 +180,11 @@ namespace PieterP.ScoreSheet.Model.Database.Updater {
             if (cancellationToken.IsCancellationRequested) {
                 return Cancelled();
             }
-            var teams = await connector.GetTeams(club.UniqueIndex!, season);
+            var teams = (await connector.GetTeams(club.UniqueIndex!, season)).ToList();
+            if (teams.Count == 0) {
+                UpdateProgress?.Invoke(TabTUpdater_NoTeams, true);
+                return false;
+            }
             UpdateProgress?.Invoke(Safe.Format(TabTUpdater_TeamsDownloaded, club.UniqueIndex), false);
 
             // voordat we de ledenlijsten van de clubs downloaden, de database leegmaken indien die van een ander seizoen is
@@ -244,16 +248,11 @@ namespace PieterP.ScoreSheet.Model.Database.Updater {
             DatabaseManager.Current.Members.Save(); // the entire database has been updated; save now
             DatabaseManager.Current.MatchStartInfo.Update(newMatchList);
 
-            if (!teams.Any()) {
-                UpdateProgress?.Invoke(TabTUpdater_NoTeams, true);
-                everythingOk = false;
-            } else {
-                UpdateProgress?.Invoke(TabTUpdater_Finished, false);
-                if (everythingOk)
-                    UpdateProgress?.Invoke(TabTUpdater_UpdateSucceeded, false);
-                else
-                    UpdateProgress?.Invoke(TabTUpdater_UpdateFailed, true);
-            }
+            UpdateProgress?.Invoke(TabTUpdater_Finished, false);
+            if (everythingOk)
+                UpdateProgress?.Invoke(TabTUpdater_UpdateSucceeded, false);
+            else
+                UpdateProgress?.Invoke(TabTUpdater_UpdateFailed, true);
             LogStats(connector.Statistics);
             return everythingOk;
         }
