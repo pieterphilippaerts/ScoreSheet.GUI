@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing.Printing;
@@ -47,7 +47,12 @@ namespace PieterP.ScoreSheet.GUI.Services {
 
         public bool ToPrinter(IEnumerable<object> documents, bool isLandscape, int? numCopies) {
             try {
+                var pages = documents.ToList();
+                if (pages.Count == 0)
+                    return false;
                 var pd = new PrintDialog();
+                pd.MinPage = 1;
+                pd.MaxPage = (uint)pages.Count;
                 pd.PrintTicket.PageOrientation = isLandscape ? PageOrientation.Landscape : PageOrientation.Portrait;
                 pd.PrintTicket.CopyCount = numCopies;
                 pd.PrintTicket.PageBorderless = PageBorderless.Borderless;
@@ -55,20 +60,29 @@ namespace PieterP.ScoreSheet.GUI.Services {
                 pd.PageRangeSelection = PageRangeSelection.AllPages;
                 pd.UserPageRangeEnabled = true;
                 if (pd.ShowDialog() == true) {
+                    var selectedPages = pages;
+                    if (pd.PageRangeSelection == PageRangeSelection.UserPages) {
+                        int from = pd.PageRange.PageFrom;
+                        int to = pd.PageRange.PageTo;
+                        if (from < 1 || to < from || to > pages.Count)
+                            throw new ArgumentOutOfRangeException(nameof(pd.PageRange));
+                        selectedPages = pages.Skip(from - 1).Take(to - from + 1).ToList();
+                    }
+                    int cc = pd.PrintTicket.CopyCount ?? 1;
+                    if (cc < 1)
+                        throw new ArgumentOutOfRangeException(nameof(pd.PrintTicket.CopyCount));
                     if (DatabaseManager.Current.Settings.PrintDirect.Value || !File.Exists(DatabaseManager.Current.Settings.AdobePath.Value)) {
-                        var doc = ToDocument(documents, isLandscape);
+                        var doc = ToDocument(selectedPages, isLandscape);
                         pd.PrintDocument(doc.DocumentPaginator, "ScoreSheet");
                     } else { // print via adobe
                         string tempFile = DatabaseManager.Current.GetTempFilename(".pdf");
-                        ToPdfFile(documents, tempFile, isLandscape);
+                        if (!ToPdfFile(selectedPages, tempFile, isLandscape))
+                            return false;
                         var adobeProcess = new Process();
                         adobeProcess.StartInfo.CreateNoWindow = true;
                         adobeProcess.StartInfo.FileName = DatabaseManager.Current.Settings.AdobePath.Value;
                         adobeProcess.StartInfo.WindowStyle = ProcessWindowStyle.Hidden;
                         adobeProcess.StartInfo.Arguments = string.Format("/N /T \"{0}\" \"{1}\"", tempFile, pd.PrintQueue.Name);
-                        int cc = pd.PrintTicket.CopyCount ?? 1;
-                        if (cc < 1 || cc > 3)
-                            cc = 1;
                         for (int i = 0; i < cc; i++) {
                             adobeProcess.Start();
                         }
