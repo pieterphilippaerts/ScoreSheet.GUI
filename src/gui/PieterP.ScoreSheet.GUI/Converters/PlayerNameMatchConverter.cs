@@ -1,4 +1,4 @@
-﻿using PieterP.ScoreSheet.Model.Database;
+using PieterP.ScoreSheet.Model.Database;
 using PieterP.ScoreSheet.ViewModels.Score;
 using System;
 using System.Collections.Generic;
@@ -29,7 +29,10 @@ namespace PieterP.ScoreSheet.GUI.Converters {
                 if (int.TryParse(spi.ComputerNumber.Value, out var compNum)) {
                     var member = DatabaseManager.Current.Members.FindMember(spi.ParentTeam.ClubId.Value, compNum);
                     if (member != null) {
-                        return $"{member.Lastname?.ToUpper()} {member.Firstname?[0]}.";
+                        var surname = member.Lastname?.Trim().ToUpper();
+                        var firstName = member.Firstname?.Trim();
+                        if (!string.IsNullOrEmpty(surname))
+                            return string.IsNullOrEmpty(firstName) ? surname : $"{surname} {firstName[0]}.";
                     }
                 }
                 var name = spi.Name.Value;
