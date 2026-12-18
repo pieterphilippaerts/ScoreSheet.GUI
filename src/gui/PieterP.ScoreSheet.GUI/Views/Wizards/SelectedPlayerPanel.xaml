@@ -1,4 +1,4 @@
-﻿<UserControl x:Class="PieterP.ScoreSheet.GUI.Views.Wizards.SelectedPlayerPanel"
+<UserControl x:Class="PieterP.ScoreSheet.GUI.Views.Wizards.SelectedPlayerPanel"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
@@ -71,7 +71,7 @@
                         </Style>
                     </TextBlock.Style>
                 </TextBlock>
-                <TextBlock Grid.Column="2" Text="{Binding SelectedPlayer.Value.Ranking}" VerticalAlignment="Center" FontWeight="Bold" Margin="5" Padding="5 0 0 0" Visibility="{Binding HideWO, RelativeSource={RelativeSource FindAncestor, AncestorType=local:SelectedPlayerPanel}, Converter={StaticResource VisibilityConverter}}">
+                <TextBlock Grid.Column="2" Text="{Binding SelectedPlayer.Value.DisplayRanking}" VerticalAlignment="Center" FontWeight="Bold" Margin="5" Padding="5 0 0 0" Visibility="{Binding HideWO, RelativeSource={RelativeSource FindAncestor, AncestorType=local:SelectedPlayerPanel}, Converter={StaticResource VisibilityConverter}}">
                     <TextBlock.Style>
                         <Style TargetType="{x:Type TextBlock}">
                             <Style.Triggers>

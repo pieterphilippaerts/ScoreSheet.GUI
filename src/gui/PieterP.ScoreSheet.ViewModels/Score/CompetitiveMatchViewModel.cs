@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
@@ -141,7 +141,7 @@ namespace PieterP.ScoreSheet.ViewModels.Score {
             spi.ComputerNumber.Value = modPlayer.ComputerNumber ?? "";
             spi.Index.Value = modPlayer.Index ?? "";
             spi.Name.Value = modPlayer.Name ?? "";
-            spi.Ranking.Value = modPlayer.Ranking ?? "";
+            spi.Ranking.Value = Localizer.ToLocalizedRanking(modPlayer.Ranking) ?? "";
             spi.StrengthListPosition.Value = modPlayer.Position ?? "";
         }
         protected void Initialize(MatchStartInfo matchInfo) {
@@ -465,7 +465,7 @@ namespace PieterP.ScoreSheet.ViewModels.Score {
                 spi.Name.Value = $"{ member.Lastname?.ToUpper() } { member.Firstname }";
                 spi.ComputerNumber.Value = member.ComputerNumber?.ToString() ?? "";
                 spi.Index.Value = member.RankIndex?.ToString() ?? "";
-                spi.Ranking.Value = member.Ranking ?? "";
+                spi.Ranking.Value = member.DisplayRanking ?? "";
                 spi.StrengthListPosition.Value = member.Position?.ToString() ?? "";
                 spi.Captain.Value = selected.IsCaptain.Value;
             }

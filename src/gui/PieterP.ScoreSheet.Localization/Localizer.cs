@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
@@ -7,7 +7,8 @@ using System.Threading;
 namespace PieterP.ScoreSheet.Localization {
     public static class Localizer {
         public static string ToNormalizedRanking(string ranking) {
-            if (ranking.ToUpper() == "NG")
+            if (string.Equals(ranking, "NG", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(ranking, "NC", StringComparison.OrdinalIgnoreCase))
                 return "NC"; // we use NC in the internal database
             return ranking;
         }

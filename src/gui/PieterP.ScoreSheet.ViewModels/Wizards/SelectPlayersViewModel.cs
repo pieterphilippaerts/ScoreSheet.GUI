@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -50,7 +50,7 @@ namespace PieterP.ScoreSheet.ViewModels.Wizards {
                 var teamIndex = components[components.Length - 1].ToUpper()[0];
                 if (char.IsLetter(teamIndex)) { // can be different if the club has more than 26 teams
                     int playerIndex = (teamIndex - 'A') * 4 + 1;
-                    var searchRank = _allAvailableMembers?.Where(m => m.RankIndex >= playerIndex).FirstOrDefault()?.Ranking;
+                    var searchRank = _allAvailableMembers?.Where(m => m.RankIndex >= playerIndex).FirstOrDefault()?.DisplayRanking;
                     if (searchRank != null) {
                         var rankItem = this.AvailablePlayers.Value?.Where(m => !m.IsSelectable && m.Caption == searchRank).FirstOrDefault();
                         this.SelectedPlayer.Value = rankItem;
@@ -183,14 +183,14 @@ namespace PieterP.ScoreSheet.ViewModels.Wizards {
             }
             if (filter != null && filter.Length > 0) {
                 var filters = filter.ToLower().Split(new char[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
-                members = members.Where(c => filters.All(f => (c.Firstname != null && c.Firstname.ToLower().Contains(f)) || (c.Lastname != null && c.Lastname.ToLower().Contains(f)) || (c.Ranking != null && c.Ranking.ToLower().Contains(f))));
+                members = members.Where(c => filters.All(f => (c.Firstname != null && c.Firstname.ToLower().Contains(f)) || (c.Lastname != null && c.Lastname.ToLower().Contains(f)) || (c.DisplayRanking != null && c.DisplayRanking.ToLower().Contains(f))));
             }
             var memList = new List<MemberListItem>();
             string? currentRank = null;
             if (members != null) {
                 foreach (var member in members) {
                     if (showRanks) {
-                        var memRank = GetRank(member.Ranking);
+                        var memRank = GetRank(member.DisplayRanking);
                         if (currentRank != memRank) {
                             memList.Add(new MemberListItem(memRank));
                             currentRank = memRank;
@@ -305,7 +305,7 @@ namespace PieterP.ScoreSheet.ViewModels.Wizards {
                 if (sp == null)
                     return _placeholder;
                 else
-                    return $"{ sp.Lastname?.ToUpper() } { sp.Firstname }" + (_includeRanking ? $" ({ sp.Ranking })" : "");
+                    return $"{ sp.Lastname?.ToUpper() } { sp.Firstname }" + (_includeRanking ? $" ({ sp.DisplayRanking })" : "");
             });
         }
 
