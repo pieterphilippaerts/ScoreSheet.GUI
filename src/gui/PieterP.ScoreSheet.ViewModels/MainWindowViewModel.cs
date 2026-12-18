@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
@@ -370,8 +370,10 @@ namespace PieterP.ScoreSheet.ViewModels {
             var exporter = new MatchExporter();
             if (!Match.ToFile(exporter.ToMatch(match), filename)) {
                 NotificationManager.Current.Raise(new ShowMessageNotification(Main_SaveError, NotificationTypes.Error));
+                return false;
             }
             match.Filename.Value = filename;
+            match.MarkFileSaved();
             match.Dirty.Value = false;
             ((SaveCommand)Save).RaiseCanExecuteChanged();
             return true;
