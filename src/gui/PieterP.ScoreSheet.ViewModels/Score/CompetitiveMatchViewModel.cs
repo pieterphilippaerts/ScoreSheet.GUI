@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
@@ -350,9 +350,15 @@ namespace PieterP.ScoreSheet.ViewModels.Score {
             dest.ClubId.Value = spi.ParentTeam.ClubId.Value;
             dest.ClubName.Value = DatabaseManager.Current.Clubs[dest.ClubId.Value]?.Name ?? "";
         }
+        public long Revision { get; private set; }
+
         protected async void DataChanged() {
             if (IsInitializing)
                 return;
+
+            Revision++;
+            Dirty.Value = true;
+            UploadStatus.Value = ViewModels.Score.UploadStatus.None;
 
             // always wait a second before saving; intermediate DataChanged events are ignored
             lock (this) {
@@ -364,7 +370,6 @@ namespace PieterP.ScoreSheet.ViewModels.Score {
             await Task.Delay(1000);
             
             SaveData();
-            Dirty.Value = true;
             lock (this) {
                 _isSaveScheduled = false;
             }

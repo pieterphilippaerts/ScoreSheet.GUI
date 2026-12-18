@@ -1,5 +1,6 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using PieterP.ScoreSheet.Connector;
@@ -28,7 +29,9 @@ namespace PieterP.ScoreSheet.ViewModels.Score.Export {
             ServiceLocator.Resolve<INetworkAvailabilityService>().TriggerManually();
 
             var exporter = new CsvExporter();
-            (var errorCode, var errors) = await connector.UploadAsync(exporter.Export(matches));
+            var revisions = matches.Select(m => (Match: m, Revision: m.Revision)).ToArray();
+            var csv = exporter.Export(matches);
+            (var errorCode, var errors) = await connector.UploadAsync(csv);
             switch (errorCode) {
                 case TabTErrorCode.NetworkError:
                 case TabTErrorCode.InvalidCredentials:
@@ -38,9 +41,11 @@ namespace PieterP.ScoreSheet.ViewModels.Score.Export {
                     }
                     break;
                 case TabTErrorCode.NoError:
-                    foreach (var m in matches) {
-                        m.Dirty.Value = false;
-                        m.UploadStatus.Value = UploadStatus.Uploaded;
+                    foreach (var snapshot in revisions) {
+                        if (snapshot.Match.Revision == snapshot.Revision) {
+                            snapshot.Match.Dirty.Value = false;
+                            snapshot.Match.UploadStatus.Value = UploadStatus.Uploaded;
+                        }
                     }
                     var settings = DatabaseManager.Current.Settings;
                     if (settings.LatestUploadClubId.Value == null || settings.LatestUploadClubId.Value == settings.HomeClubId.Value) {
