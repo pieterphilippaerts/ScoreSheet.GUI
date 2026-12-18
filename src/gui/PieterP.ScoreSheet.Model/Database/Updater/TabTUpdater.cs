@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -23,41 +23,47 @@ namespace PieterP.ScoreSheet.Model.Database.Updater {
             _hasDownloadedExtendedDivisions = false;
         }
 
-        private async Task<TabTSeason> FindActiveSeason(IConnector connector, Season? selected = null) {
-            TabTSeason? season;
-            if (selected == null) {
+        private async Task<TabTSeason> FindActiveSeason(IConnector connector, Season? selected = null, bool useStored = true) {
+            if (selected == null && useStored)
                 selected = DatabaseManager.Current.Settings.CurrentSeason.Value;
-            }
-            if (selected == null) {
-                // default to the active season on the server
-                season = await connector.GetActiveSeason();
-                DatabaseManager.Current.Settings.CurrentSeason.Value = new Season() { Id = season.Id, Name = season.Name };
-                return season;
-            } else {
-                // choose the season the user has selected (can be a past season)
-                return season = new TabTSeason(selected.Id, selected.Name, false);
+            return selected == null
+                ? await connector.GetActiveSeason()
+                : new TabTSeason(selected.Id, selected.Name, false);
+        }
+
+        public async Task<List<Club>?> DownloadClubs(CancellationToken cancellationToken, Season? season) {
+            var connectorFactory = ServiceLocator.Resolve<IConnectorFactory>();
+            var result = await connectorFactory.Create(true);
+            if (result.Connector == null)
+                return null;
+            try {
+                var selectedSeason = await FindActiveSeason(result.Connector, season);
+                return await DownloadClubs(result.Connector, selectedSeason, cancellationToken);
+            } catch (Exception e) {
+                Logger.Log(e);
+                return null;
             }
         }
 
         public async Task<bool> UpdateClubs(CancellationToken cancellationToken, Season? season) {
-            UpdateProgress?.Invoke(TabTUpdater_BeginClubUpdate, false);
-
-            var connectorFactory = ServiceLocator.Resolve<IConnectorFactory>();
-            var connectorResult = await connectorFactory.Create(true);
-            if (connectorResult.Connector == null)
+            var clubs = await DownloadClubs(cancellationToken, season);
+            if (clubs == null || cancellationToken.IsCancellationRequested)
                 return false;
-            var connector = connectorResult.Connector;
+            DatabaseManager.Current.Clubs.Update(clubs);
+            return true;
+        }
+
+        private async Task<List<Club>?> DownloadClubs(IConnector connector, TabTSeason season, CancellationToken cancellationToken) {
+            UpdateProgress?.Invoke(TabTUpdater_BeginClubUpdate, false);
             if (connector.IsAnonymous)
                 UpdateProgress?.Invoke(TabTUpdater_Warning, true);
-
             var newClubs = new List<Club>();
             try {
-                var selectedSeason = await FindActiveSeason(connector, season);
-
-                var clubs = await connector.GetClubsAsync(selectedSeason);
+                var clubs = await connector.GetClubsAsync(season);
                 foreach (var club in clubs) {
                     if (cancellationToken.IsCancellationRequested) {
-                        return Cancelled();
+                        Cancelled();
+                        return null;
                     }
                     if (club.UniqueIndex != null && club.UniqueIndex.Length > 0) {
                         var newClub = new Club();
@@ -78,30 +84,29 @@ namespace PieterP.ScoreSheet.Model.Database.Updater {
                 }
             } catch (Exception e) {
                 Logger.Log(e);
-                return false;
+                return null;
             }
-
             if (newClubs.Count == 0) {
                 Logger.Log(LogType.Warning, TabTUpdater_NoClubs);
-                return false;
-            } else {
-                if (cancellationToken.IsCancellationRequested) {
-                    return Cancelled();
-                }
-                DatabaseManager.Current.Clubs.Update(newClubs);
-                UpdateProgress?.Invoke(TabTUpdater_ClubsUpdated, false);
-                LogStats(connector.Statistics);
-                return true;
+                return null;
             }
+            if (cancellationToken.IsCancellationRequested) {
+                Cancelled();
+                return null;
+            }
+            UpdateProgress?.Invoke(TabTUpdater_ClubsUpdated, false);
+            LogStats(connector.Statistics);
+            return newClubs;
         }
+
         private bool Cancelled() {
             UpdateProgress?.Invoke(TabTUpdater_Canceled, true);
             return false;
         }
-        private async Task<bool> UpdatePlayerCategories(IConnector connector, TabTSeason season) {
+        private async Task<List<PlayerCategory>?> DownloadPlayerCategories(IConnector connector, TabTSeason season) {
             var categories = await connector.GetPlayerCategoriesAsync(season);
             if (categories == null || categories.Count() == 0)
-                return false;
+                return null;
 
             var data = new List<PlayerCategory>();
             foreach(var cat in categories) {
@@ -117,8 +122,7 @@ namespace PieterP.ScoreSheet.Model.Database.Updater {
                     GroupMembers = cat.GroupMembers
                 });
             }
-            DatabaseManager.Current.PlayerCategories.Update(data);
-            return true;
+            return data;
         }
         public async Task<bool> UpdateMatches(Club club, Season? selectedSeason, CancellationToken cancellationToken) {
             
@@ -132,132 +136,141 @@ namespace PieterP.ScoreSheet.Model.Database.Updater {
             if (connector.IsAnonymous)
                 UpdateProgress?.Invoke(TabTUpdater_Warning, true);
 
-            bool everythingOk = true;
+            try {
+                bool everythingOk = true;
+                var database = DatabaseManager.Current;
+                var previousSeason = database.Settings.CurrentSeason.Value;
+                var season = await FindActiveSeason(connector, selectedSeason, false);
+                UpdateProgress?.Invoke(Safe.Format(TabTUpdater_DownloadingSeason, season.Name), false);
+                if (cancellationToken.IsCancellationRequested)
+                    return Cancelled();
 
-            // get the active season
-            Season? previousSeason = DatabaseManager.Current.Settings.CurrentSeason.Value;
-            DatabaseManager.Current.Settings.CurrentSeason.Value = null;
-            var season = await FindActiveSeason(connector, selectedSeason);
-            DatabaseManager.Current.Settings.CurrentSeason.Value = new Season() { Id = season.Id, Name = season.Name };
-            UpdateProgress?.Invoke(Safe.Format(TabTUpdater_DownloadingSeason, season.Name), false);
+                var newClubs = await DownloadClubs(connector, season, cancellationToken);
+                if (newClubs == null)
+                    return false;
+                var downloadedClub = newClubs.FirstOrDefault(c => c.UniqueIndex == club.UniqueIndex);
+                if (downloadedClub == null) {
+                    UpdateProgress?.Invoke(TabTUpdater_NoClubs, true);
+                    return false;
+                }
+                club = downloadedClub;
 
-            // first update clubs; this is to avoid that we have an invalid list of clubs
-            // (can happen at the start of a competition year when clubs are added or removed)
-            await UpdateClubs(cancellationToken, selectedSeason); // continue, even if this fails
+                var newCategories = await DownloadPlayerCategories(connector, season);
+                if (newCategories == null) {
+                    UpdateProgress?.Invoke(Safe.Format(TabTUpdater_MembersListError, 0), true);
+                    return false;
+                }
+                if (cancellationToken.IsCancellationRequested)
+                    return Cancelled();
 
-            // get all the player categories for this season
-            if (!await UpdatePlayerCategories(connector, season)) {
-                everythingOk = false;
-                UpdateProgress?.Invoke(Safe.Format(TabTUpdater_MembersListError, 0), true); // TODO
-            }
-            if (cancellationToken.IsCancellationRequested) {
-                return Cancelled();
-            }
+                // get the divisions
+                var divisions = new List<TabTDivision>();
+                var divList = new List<TabTDivisionRegion> { TabTDivisionRegion.Super, TabTDivisionRegion.National };
+                if (club.Province != null) {
+                    divList.Add(club.Province.Value.ToDivisionLevel());
+                    if (club.Province.Value.IsFlemish())
+                        divList.Add(TabTDivisionRegion.RegionalVTTL);
+                    else if (club.Province.Value.IsWalloon())
+                        divList.Add(TabTDivisionRegion.RegionalIWB);
+                }
+                foreach (var div in divList) {
+                    if (cancellationToken.IsCancellationRequested) {
+                        return Cancelled();
+                    }
+                    try {
+                        divisions.AddRange(await connector.GetDivisions(div, season));
+                    } catch (Exception e) {
+                        Logger.Log(e);
+                        UpdateProgress?.Invoke(Safe.Format(TabTUpdater_DivisionError, div.ToString()), true);
+                        everythingOk = false;
+                    }
+                }
+                UpdateProgress?.Invoke(TabTUpdater_DivisionsDownloaded, false);
 
-            // get the divisions
-            var divisions = new List<TabTDivision>();
-            var divList = new List<TabTDivisionRegion> { TabTDivisionRegion.Super, TabTDivisionRegion.National };
-            if (club.Province != null) {
-                divList.Add(club.Province.Value.ToDivisionLevel());
-                if (club.Province.Value.IsFlemish())
-                    divList.Add(TabTDivisionRegion.RegionalVTTL);
-                else if (club.Province.Value.IsWalloon())
-                    divList.Add(TabTDivisionRegion.RegionalIWB);
-            }
-            foreach (var div in divList) {
                 if (cancellationToken.IsCancellationRequested) {
                     return Cancelled();
                 }
-                try {
-                    divisions.AddRange(await connector.GetDivisions(div, season));
-                } catch (Exception e) {
-                    Logger.Log(e);
-                    UpdateProgress?.Invoke(Safe.Format(TabTUpdater_DivisionError,  div.ToString()), true);
+                var teams = (await connector.GetTeams(club.UniqueIndex!, season)).ToList();
+                if (teams.Count == 0) {
+                    UpdateProgress?.Invoke(TabTUpdater_NoTeams, true);
+                    return false;
                 }
-            }
-            UpdateProgress?.Invoke(TabTUpdater_DivisionsDownloaded, false);
+                UpdateProgress?.Invoke(Safe.Format(TabTUpdater_TeamsDownloaded, club.UniqueIndex), false);
 
-            if (cancellationToken.IsCancellationRequested) {
-                return Cancelled();
-            }
-            var teams = await connector.GetTeams(club.UniqueIndex!, season);
-            UpdateProgress?.Invoke(Safe.Format(TabTUpdater_TeamsDownloaded, club.UniqueIndex), false);
+                var newMembers = previousSeason?.Id == season.Id
+                    ? database.Members.Database.ToList()
+                    : new List<MemberList>();
 
-            // voordat we de ledenlijsten van de clubs downloaden, de database leegmaken indien die van een ander seizoen is
-            if (previousSeason?.Id != season.Id) {
-                DatabaseManager.Current.Members.Clear();
-            }
-
-            // standaard alle clubs uit dezelfde provincie toevoegen
-            foreach (var ce in DatabaseManager.Current.Clubs) {
-                if (ce.Province == club.Province) {
-                    if (cancellationToken.IsCancellationRequested) {
-                        return Cancelled();
-                    }
-                    if (!await RefreshMemberList(connector, ce.UniqueIndex!, DatabaseManager.Current.PlayerCategories.Default, season)) {
-                        everythingOk = false;
-                        UpdateProgress?.Invoke(Safe.Format(TabTUpdater_MembersListError, ce.UniqueIndex), true);
-                    }
-                }
-            }
-            UpdateProgress?.Invoke(TabTUpdater_MemberListsDownloaded, false);
-
-            var newMatchList = new List<MatchStartInfo>();
-            foreach (var team in teams) {
-                if (cancellationToken.IsCancellationRequested) {
-                    return Cancelled();
-                }
-                team.Team = team.Team?.Trim(); 
-                var matches = await connector.GetMatches(club.UniqueIndex!, team, season);
-                UpdateProgress?.Invoke(Safe.Format(TabTUpdater_MatchDetailsDownloaded, team.Team, team.DivisionName), false);
-                bool hasWarned = false;
-                foreach (var match in matches) {
-                    if (cancellationToken.IsCancellationRequested) {
-                        return Cancelled();
-                    }
-                    if (!await RefreshMemberList(connector, match.HomeClub, team.DivisionCategory, season)) {
-                        everythingOk = false;
-                        UpdateProgress?.Invoke(Safe.Format(TabTUpdater_MembersListError, match.HomeClub), true);
-                    }
-                    if (cancellationToken.IsCancellationRequested) {
-                        return Cancelled();
-                    }
-                    if (!await RefreshMemberList(connector, match.AwayClub, team.DivisionCategory, season)) {
-                        everythingOk = false;
-                        UpdateProgress?.Invoke(Safe.Format(TabTUpdater_MembersListError, match.AwayClub), true);
-                    }
-                    var m = await CreateMatch(connector, club, team, match, divisions, season);
-                    if (m != null) {
-                        newMatchList.Add(m);
-                    } else {
-                        everythingOk = false;
-                        if (!hasWarned) {
-                            UpdateProgress?.Invoke(Safe.Format(TabTUpdater_MatchDetailsError, team.Team), true);
-                            hasWarned = true;
+                // Download same-province members into the staged member collection.
+                foreach (var ce in newClubs) {
+                    if (ce.Province == club.Province) {
+                        if (cancellationToken.IsCancellationRequested) {
+                            return Cancelled();
+                        }
+                        if (!await RefreshMemberList(connector, ce.UniqueIndex!, PlayerCategoryDatabase.GetDefaultCategory(newCategories), season, newMembers, newClubs)) {
+                            everythingOk = false;
+                            UpdateProgress?.Invoke(Safe.Format(TabTUpdater_MembersListError, ce.UniqueIndex), true);
                         }
                     }
                 }
-            }
-            if (cancellationToken.IsCancellationRequested) {
-                return Cancelled();
-            }
-            DatabaseManager.Current.Members.Save(); // the entire database has been updated; save now
-            DatabaseManager.Current.MatchStartInfo.Update(newMatchList);
+                UpdateProgress?.Invoke(TabTUpdater_MemberListsDownloaded, false);
 
-            if (!teams.Any()) {
-                UpdateProgress?.Invoke(TabTUpdater_NoTeams, true);
-                everythingOk = false;
-            } else {
-                UpdateProgress?.Invoke(TabTUpdater_Finished, false);
-                if (everythingOk)
-                    UpdateProgress?.Invoke(TabTUpdater_UpdateSucceeded, false);
-                else
+                var newMatchList = new List<MatchStartInfo>();
+                foreach (var team in teams) {
+                    if (cancellationToken.IsCancellationRequested) {
+                        return Cancelled();
+                    }
+                    team.Team = team.Team?.Trim();
+                    var matches = await connector.GetMatches(club.UniqueIndex!, team, season);
+                    UpdateProgress?.Invoke(Safe.Format(TabTUpdater_MatchDetailsDownloaded, team.Team, team.DivisionName), false);
+                    bool hasWarned = false;
+                    foreach (var match in matches) {
+                        if (cancellationToken.IsCancellationRequested) {
+                            return Cancelled();
+                        }
+                        if (!await RefreshMemberList(connector, match.HomeClub, team.DivisionCategory, season, newMembers, newClubs)) {
+                            everythingOk = false;
+                            UpdateProgress?.Invoke(Safe.Format(TabTUpdater_MembersListError, match.HomeClub), true);
+                        }
+                        if (cancellationToken.IsCancellationRequested) {
+                            return Cancelled();
+                        }
+                        if (!await RefreshMemberList(connector, match.AwayClub, team.DivisionCategory, season, newMembers, newClubs)) {
+                            everythingOk = false;
+                            UpdateProgress?.Invoke(Safe.Format(TabTUpdater_MembersListError, match.AwayClub), true);
+                        }
+                        var m = await CreateMatch(connector, club, team, match, divisions, season, newClubs, newCategories);
+                        if (m != null) {
+                            newMatchList.Add(m);
+                        } else {
+                            everythingOk = false;
+                            if (!hasWarned) {
+                                UpdateProgress?.Invoke(Safe.Format(TabTUpdater_MatchDetailsError, team.Team), true);
+                                hasWarned = true;
+                            }
+                        }
+                    }
+                }
+                if (cancellationToken.IsCancellationRequested) {
+                    return Cancelled();
+                }
+                if (!everythingOk) {
                     UpdateProgress?.Invoke(TabTUpdater_UpdateFailed, true);
+                    return false;
+                }
+                database.ApplyClubData(club.LongName, club.UniqueIndex, new Season { Id = season.Id, Name = season.Name },
+                    newMembers, newClubs, newMatchList, newCategories);
+                UpdateProgress?.Invoke(TabTUpdater_Finished, false);
+                UpdateProgress?.Invoke(TabTUpdater_UpdateSucceeded, false);
+                LogStats(connector.Statistics);
+                return true;
+            } catch (Exception e) {
+                Logger.Log(e);
+                UpdateProgress?.Invoke(TabTUpdater_UpdateFailed, true);
+                return false;
             }
-            LogStats(connector.Statistics);
-            return everythingOk;
         }
-        private async Task<MatchStartInfo?> CreateMatch(IConnector connector, Club club, TabTTeam team, TabTMatch match, IList<TabTDivision> divisions, TabTSeason season) {
+        private async Task<MatchStartInfo?> CreateMatch(IConnector connector, Club club, TabTTeam team, TabTMatch match, IList<TabTDivision> divisions, TabTSeason season, IList<Club> clubs, IList<PlayerCategory> categories) {
             var ms = ServiceLocator.Resolve<MatchSystemFactory>()[team.MatchType];
             if (ms == null) {
                 Logger.Log(LogType.Exception, Safe.Format(TabTUpdater_MatchSystemNotFound, team.MatchType, match.MatchId, team.Team, team.DivisionId));
@@ -276,7 +289,7 @@ namespace PieterP.ScoreSheet.Model.Database.Updater {
             if (match.VenueId != null) {
                 Club? vc = null;
                 if (match.VenueClub != null && match.VenueClub.Length > 0) {
-                    vc = DatabaseManager.Current.Clubs[match.VenueClub];
+                    vc = clubs.FirstOrDefault(c => c.UniqueIndex == match.VenueClub);
                 }
                 if (vc == null)
                     vc = club;
@@ -335,10 +348,11 @@ namespace PieterP.ScoreSheet.Model.Database.Updater {
 
                 // parse men/women, interclub/super/youth/cup/veterans
                 // we can't get this information directly from the webservice
-                GuessTypeInfo(newMatch, div.PlayerCategory, div.Name);
+                GuessTypeInfo(newMatch, div.PlayerCategory, div.Name, categories);
             } else {
                 UpdateProgress?.Invoke(Safe.Format(TabTUpdater_CannotFindDivision, match.MatchId), true);
-                Logger.Log(LogType.Exception, Safe.Format(TabTUpdater_CannotFindDivisionWMatchWTeam,  team.DivisionId, match.MatchId,  team.Team));
+                Logger.Log(LogType.Exception, Safe.Format(TabTUpdater_CannotFindDivisionWMatchWTeam, team.DivisionId, match.MatchId, team.Team));
+                return null;
             }            
 
             return newMatch;
@@ -449,7 +463,7 @@ namespace PieterP.ScoreSheet.Model.Database.Updater {
             else
                 men = true;
         }
-        private void GuessGroupInfo(PlayerCategory playerCategory, out bool veterans, out bool youth, out bool women, out bool men) {
+        private void GuessGroupInfo(PlayerCategory playerCategory, out bool veterans, out bool youth, out bool women, out bool men, IList<PlayerCategory>? categories) {
             var groups = playerCategory.GroupMembers?.Split(',');
             if (groups != null) {
                 veterans = true;
@@ -459,7 +473,7 @@ namespace PieterP.ScoreSheet.Model.Database.Updater {
                 // make sure all subcategories agree on which type of category this is
                 foreach (var groupStr in groups) {
                     if (int.TryParse(groupStr, out int group)) {
-                        var cat = DatabaseManager.Current.PlayerCategories[group];
+                        var cat = categories == null ? DatabaseManager.Current.PlayerCategories[group] : categories.FirstOrDefault(c => c.UniqueIndex == group);
                         if (cat != null) {
                             bool v, y, m, w;
                             GuessTypeInfo(cat, out v, out y, out w, out m);
@@ -477,16 +491,16 @@ namespace PieterP.ScoreSheet.Model.Database.Updater {
                 men = false;
             }
         }
-        private void GuessTypeInfo(MatchStartInfo match, int category, string? divisionTitle) {
+        private void GuessTypeInfo(MatchStartInfo match, int category, string? divisionTitle, IList<PlayerCategory>? categories = null) {
             divisionTitle = divisionTitle?.ToLower();
             bool super = match.Level == Level.Super;
             bool cup = divisionTitle?.Contains("beker") ?? false;
             bool youth = false, veterans = false, men = false, women = false;
 
-            var playerCategory = DatabaseManager.Current.PlayerCategories[category];
+            var playerCategory = categories == null ? DatabaseManager.Current.PlayerCategories[category] : categories.FirstOrDefault(c => c.UniqueIndex == category);
             if (playerCategory != null) {
                 if (playerCategory.IsGroup) {
-                    GuessGroupInfo(playerCategory, out veterans, out youth, out women, out men);
+                    GuessGroupInfo(playerCategory, out veterans, out youth, out women, out men, categories);
                 } else {
                     GuessTypeInfo(playerCategory, out veterans, out youth, out women, out men);
                 }
@@ -586,8 +600,10 @@ namespace PieterP.ScoreSheet.Model.Database.Updater {
                 return false;
             return await RefreshMemberList(connector, clubId, category, await FindActiveSeason(connector));
         }
-        private async Task<bool> RefreshMemberList(IConnector connector, string clubId, int category, TabTSeason season) {
-            var ml = DatabaseManager.Current.Members[clubId, category];
+        private async Task<bool> RefreshMemberList(IConnector connector, string clubId, int category, TabTSeason season,
+            List<MemberList>? stagedMembers = null, IList<Club>? stagedClubs = null) {
+            var ml = stagedMembers == null ? DatabaseManager.Current.Members[clubId, category] :
+                stagedMembers.FirstOrDefault(m => m.ClubId == clubId && m.Category == category);
             if (clubId == "-" || ml != null && ml.LastUpdated != null && (ServiceLocator.Today - ml.LastUpdated.Value.Date) < UpdateInterval) {
                 // do not download the same member list multiple times per day
                 return true;
@@ -612,12 +628,18 @@ namespace PieterP.ScoreSheet.Model.Database.Updater {
                     newMember.Status = ToPlayerStatus(m.Status);
                     list.Entries.Add(newMember);
                 }
-                DatabaseManager.Current.Members.Update(list, false);
+                if (stagedMembers == null) {
+                    DatabaseManager.Current.Members.Update(list, false);
+                } else {
+                    if (ml != null)
+                        stagedMembers.Remove(ml);
+                    stagedMembers.Add(list);
+                }
             } catch (Exception e) {
                 Logger.Log(e);
                 return false;
             }
-            var club = DatabaseManager.Current.Clubs[clubId];
+            var club = stagedClubs == null ? DatabaseManager.Current.Clubs[clubId] : stagedClubs.FirstOrDefault(c => c.UniqueIndex == clubId);
             string clubName = clubId;
             if (club != null) {
                 clubName = $"{ club.Name } ({ clubName })";

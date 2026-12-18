@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -97,6 +97,17 @@ namespace PieterP.ScoreSheet.Model.Database {
             Save();
         }
 #endregion
+
+        internal string StoragePath => FullPath;
+
+        internal void ApplyStagedData(T data) {
+            Database = data;
+            Initialize();
+        }
+
+        internal void NotifyStagedUpdate() {
+            RaiseDataUpdated();
+        }
 
         internal T Database { get; private set; }
         public bool ReadErrorOnInit { get; private set; }

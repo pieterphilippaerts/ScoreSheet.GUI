@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -33,7 +33,8 @@ namespace PieterP.ScoreSheet.ViewModels.Wizards {
             this.SelectedSeason = Cell.Create<Season?>(null);
             this.SelectedProvince = Cell.Create(this.Provinces.First());
             this.SelectedProvince.ValueChanged += SelectedProvince_ValueChanged;
-            this.Clubs = Cell.Create<IEnumerable<Club>?>(DatabaseManager.Current.Clubs.ByProvince(this.SelectedProvince.Value.Province).OrderBy(c => c.UniqueIndex));
+            _availableClubs = DatabaseManager.Current.Clubs.ToList();
+            this.Clubs = Cell.Create<IEnumerable<Club>?>(_availableClubs.Where(c => c.Province == this.SelectedProvince.Value.Province).OrderBy(c => c.UniqueIndex));
             this.SelectedClub = Cell.Create<Club?>(null);
             this.Next = new RelayCommand(OnNext, () => SelectedClub.Value != null && SelectedSeason.Value != null);
             this.SelectedClub.ValueChanged += () => Next.RaiseCanExecuteChanged();
@@ -60,9 +61,11 @@ namespace PieterP.ScoreSheet.ViewModels.Wizards {
 
         }
 
+        private List<Club> _availableClubs;
+
         private void SelectedProvince_ValueChanged() {
             this.SelectedClub.Value = null;
-            this.Clubs.Value = DatabaseManager.Current.Clubs.ByProvince(this.SelectedProvince.Value.Province).OrderBy(c => c.UniqueIndex);
+            this.Clubs.Value = _availableClubs.Where(c => c.Province == this.SelectedProvince.Value.Province).OrderBy(c => c.UniqueIndex);
         }
 
 
@@ -79,7 +82,9 @@ namespace PieterP.ScoreSheet.ViewModels.Wizards {
         private async void OnRefreshClubs() {
             this.IsUpdating.Value = true;
 
-            if (await DatabaseManager.Current.UpdateClubs(this.SelectedSeason.Value)) {
+            var downloaded = await DatabaseManager.Current.DownloadClubs(this.SelectedSeason.Value);
+            if (downloaded != null) {
+                _availableClubs = downloaded;
                 SelectedProvince_ValueChanged();
             } else {
                 // uhoh.. error

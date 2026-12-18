@@ -1,4 +1,4 @@
-﻿using PieterP.ScoreSheet.Model.Database.Entities;
+using PieterP.ScoreSheet.Model.Database.Entities;
 using PieterP.ScoreSheet.Model.Database.Enums;
 using PieterP.ScoreSheet.Model.Information;
 using PieterP.Shared.Cells;
@@ -109,9 +109,32 @@ namespace PieterP.ScoreSheet.Model.Database {
         }
         private Cell<T> CreateCell<T>(T initial, Action<T> setCallback, Func<T, T>? validator = null) {
             var cell = new SettingsCell<T>(initial, setCallback, validator);
-            cell.ValueChanged += () => Save();
+            cell.ValueChanged += () => {
+                if (!_publishingSelection)
+                    Save();
+            };
             return cell;
         }
+        private bool _publishingSelection;
+
+        internal void ApplyClubSelection(Settings settings) {
+            ApplyStagedData(settings);
+            ((SettingsCell<string?>)HomeClub).SetSilently(settings.HomeClub);
+            ((SettingsCell<string?>)HomeClubId).SetSilently(settings.HomeClubId);
+            ((SettingsCell<Season?>)CurrentSeason).SetSilently(settings.CurrentSeason);
+        }
+
+        internal void NotifyClubSelection() {
+            _publishingSelection = true;
+            try {
+                HomeClub.NotifyObservers();
+                HomeClubId.NotifyObservers();
+                CurrentSeason.NotifyObservers();
+            } finally {
+                _publishingSelection = false;
+            }
+        }
+
         private string? Encrypt(string? input) {
             if (input == null || input.Length == 0)
                 return null;
@@ -211,6 +234,10 @@ namespace PieterP.ScoreSheet.Model.Database {
                     _setCallback(value);
                     NotifyObservers();
                 }
+            }
+
+            public void SetSilently(T value) {
+                InternalSetValue(value);
             }
 
             private Action<T> _setCallback;

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
@@ -30,17 +30,18 @@ namespace PieterP.ScoreSheet.ViewModels.Wizards {
         }
 
         public async void BeginUpdate() {
-            DatabaseManager.Current.Settings.HomeClub.Value = _club.LongName;
-            DatabaseManager.Current.Settings.HomeClubId.Value = _club.UniqueIndex;
-
             // this is an ideal time, because we are probably connected to the internet
             ServiceLocator.Resolve<INetworkAvailabilityService>().TriggerManually();
 
-            if (!await DatabaseManager.Current.UpdateMatches(_club, _season, OnProgress) && !IsCanceled) {
-                // uhoh.. error
-                NotificationManager.Current.Raise(new ShowMessageNotification(Wizard_UpdateError, NotificationTypes.Error));
-            }
+            bool updated = await DatabaseManager.Current.UpdateMatches(_club, _season, OnProgress);
             this.IsUpdating.Value = false;
+            if (IsCanceled)
+                return;
+            if (!updated) {
+                NotificationManager.Current.Raise(new ShowMessageNotification(Wizard_UpdateError, NotificationTypes.Error));
+                ButtonText.Value = Wizard_Close;
+                return;
+            }
 
             // Check whether there are matches without a date
             var orphans = DatabaseManager.Current.MatchStartInfo.GetOrphanMatches();
