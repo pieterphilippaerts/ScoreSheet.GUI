@@ -20,12 +20,12 @@ namespace PieterP.ScoreSheet.ViewModels.Wizards {
             var dates = DatabaseManager.Current.MatchStartInfo.GetMatchDates().OrderBy(d => d);
             TreeEntry? selectedNode = null;
             TimeSpan curSpan = TimeSpan.MaxValue;
-            var now = DateTime.Now.Date;
+            var today = ServiceLocator.Today;
             foreach (var d in dates) {
                 var entry = new TreeEntry(d.ToString("D"), d);
                 entries.Add(entry);
 
-                var ts = d.Date.Subtract(now).Duration();
+                var ts = d.Date.Subtract(today).Duration();
                 if (ts < curSpan) {
                     curSpan = ts;
                     selectedNode = entry;

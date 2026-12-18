@@ -49,9 +49,10 @@ namespace PieterP.ScoreSheet.ViewModels.Services {
                     return;
                 if (this.Status.Value == UpdateStatus.Updated)
                     return; // we have already updated; user must restart
-                if (_lastCheck != null && DateTime.Now.Subtract(_lastCheck.Value).TotalMinutes < 5)
+                var now = ServiceLocator.Now;
+                if (_lastCheck != null && now.Subtract(_lastCheck.Value).TotalMinutes < 5)
                     return; // we have checked only a short while ago; wait at least 5 minutes
-                _lastCheck = DateTime.Now;
+                _lastCheck = now;
                 _isUpdating = true;
             }
             

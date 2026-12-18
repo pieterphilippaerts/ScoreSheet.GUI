@@ -5,6 +5,7 @@ using PieterP.ScoreSheet.Localization;
 using PieterP.ScoreSheet.Model;
 using PieterP.ScoreSheet.Model.Database;
 using PieterP.Shared;
+using PieterP.Shared.Services;
 using static PieterP.ScoreSheet.Localization.Errors;
 
 namespace PieterP.ScoreSheet.ViewModels.Score.Validations {
@@ -18,7 +19,8 @@ namespace PieterP.ScoreSheet.ViewModels.Score.Validations {
             var date = matchVm.Date.Value.ToDate();
             if (date == null)
                 return Validation_InvalidDate;
-            if (date.Value.Date != DateTime.Now.Date && date.Value.Date != DateTime.Now.Date.AddDays(-1))
+            var today = ServiceLocator.Today;
+            if (date.Value.Date != today && date.Value.Date != today.AddDays(-1))
                 return Validation_WrongDate;
             var si = DatabaseManager.Current.MatchStartInfo[matchVm.UniqueId];
             if (si == null)

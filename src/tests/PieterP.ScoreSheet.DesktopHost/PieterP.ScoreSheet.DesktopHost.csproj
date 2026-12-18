@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <UseWPF>true</UseWPF>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- SelectMatchesPanel references this image relative to the entry assembly. -->
+    <Resource Include="../../gui/PieterP.ScoreSheet.GUI/images/box_upload_48.png" Link="images/box_upload_48.png" />
+    <ProjectReference Include="../PieterP.ScoreSheet.TestInfrastructure/PieterP.ScoreSheet.TestInfrastructure.csproj" />
+    <ProjectReference Include="../../gui/PieterP.ScoreSheet.GUI/PieterP.ScoreSheet.GUI.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../../gui/PieterP.ScoreSheet.ViewModels/PieterP.ScoreSheet.ViewModels.csproj" />
+    <Reference Include="System.ServiceModel" />
+  </ItemGroup>
+</Project>

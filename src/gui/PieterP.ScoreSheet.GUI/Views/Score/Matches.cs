@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Text;
 using System.Windows;
 using System.Windows.Controls;
@@ -179,18 +180,16 @@ namespace PieterP.ScoreSheet.GUI.Views.Score {
             return new Size(_singleMatchWidth, MatchPanel.ControlHeight * _matches.Count);
         }
         protected override Size ArrangeOverride(Size arrangeBounds) {
-            var start = DateTime.Now;
+            var stopwatch = Stopwatch.StartNew();
 
             for (int i = 0; i < _matches.Count; i++) {
                 _matches[i].Arrange(new Rect(0, i * MatchPanel.ControlHeight, _singleMatchWidth, MatchPanel.ControlHeight));
             }
-            var stop = DateTime.Now;
-            Logger.LogDebug($"Arrange of FastMatches took { (stop - start).TotalMilliseconds }ms");
+            Logger.LogDebug($"Arrange of FastMatches took { stopwatch.Elapsed.TotalMilliseconds }ms");
             return arrangeBounds;
         }
 
         private void OnDataContextChanged(object context) {
-            var start = DateTime.Now;
             var vm = context as CompetitiveMatchViewModel;
             if (vm != null) {
                 if (_activeMatch != -1) {
@@ -224,7 +223,6 @@ namespace PieterP.ScoreSheet.GUI.Views.Score {
                     _matches[i].DataContext = vm.Matches[i];
                 }
             }
-            var stop = DateTime.Now;
         }
         private MatchPanel AllocMatch(int sets, int matchRow) {
             List<MatchPanel> list;

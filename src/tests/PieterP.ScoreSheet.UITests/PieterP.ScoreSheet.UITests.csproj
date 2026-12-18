@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <UseWPF>true</UseWPF>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="FlaUI.UIA3" Version="5.0.0" />
+    <ProjectReference Include="../PieterP.ScoreSheet.DesktopHost/PieterP.ScoreSheet.DesktopHost.csproj" />
+    <ProjectReference Include="../../gui/PieterP.ScoreSheet.GUI/PieterP.ScoreSheet.GUI.csproj" />
+  </ItemGroup>
+</Project>

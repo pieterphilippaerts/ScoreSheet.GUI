@@ -34,7 +34,7 @@ Met vriendelijke groet,
 $CLUB$
 
 Deze email werd automatisch gegenereerd. Het emailadres waar deze email van gestuurd werd, wordt mogelijk niet gelezen.".Replace("$MATCHES$", matches.ToString()).Replace("$EMAIL$", s.FreeTimeMailFrom.Value).Replace("$CLUB$", s.HomeClub.Value ?? "");
-                    message.Attachments.Add(new Attachment(file, $"Resultaten_{ s.HomeClubId.Value }_{ DateTime.Now.ToString("ddMMyyyy") }.pdf", "application/pdf"));
+                    message.Attachments.Add(new Attachment(file, $"Resultaten_{ s.HomeClubId.Value }_{ ServiceLocator.Today:ddMMyyyy}.pdf", "application/pdf"));
                     using (var client = CreateClient()) {
                         await client.SendMailAsync(message);
                         return true;

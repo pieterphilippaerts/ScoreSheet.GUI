@@ -204,7 +204,7 @@ namespace PieterP.ScoreSheet.ViewModels.Score {
             this.Score = new ScoreCalculator(this);
             this.Score.Result.ValueChanged += () => {
                 if (this.Score.Result.Value != Winner.Error && this.Score.Result.Value != Winner.Incomplete && this.EndHour.Value.Length == 0 && !(this.HomeTeam.IsBye.Value || this.AwayTeam.IsBye.Value))
-                    this.EndHour.Value = DateTime.Now.ToString("HH:mm");
+                    this.EndHour.Value = ServiceLocator.Now.ToString("HH:mm");
             };
             this.PlayerCategory = DatabaseManager.Current.PlayerCategories.Men; // we default to 'men' when constructing from a MatchSystem
             this.Men = CreateCell(true);

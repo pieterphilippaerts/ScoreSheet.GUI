@@ -17,8 +17,9 @@ using PieterP.ScoreSheet.Model;
 namespace PieterP.ScoreSheet.ViewModels.Wizards {
     public class OrphanedMatchesViewModel : WizardPanelViewModel {
         public OrphanedMatchesViewModel(WizardViewModel parent, IEnumerable<MatchStartInfo> orphanedMatches) : base(parent) {
-            var currentSeason = DateTime.Now.Year;
-            if (DateTime.Now.Month <= 7)
+            var today = ServiceLocator.Today;
+            var currentSeason = today.Year;
+            if (today.Month <= 7)
                 currentSeason--;
             var start = new DateTime(currentSeason, 09, 01);
             var end = new DateTime(currentSeason + 1, 06, 30);

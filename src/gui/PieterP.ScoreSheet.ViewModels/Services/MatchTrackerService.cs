@@ -32,7 +32,7 @@ namespace PieterP.ScoreSheet.ViewModels.Services {
             _matches = null;
             string? homeClub = DatabaseManager.Current.Settings.HomeClubId.Value;
             if (homeClub != null && homeClub != "") {
-                var date = DateTime.Now.Date;
+                var date = ServiceLocator.Today;
 //#if DEBUG
 //                date = new DateTime(2024, 9, 27);
 //#endif

@@ -137,7 +137,7 @@ namespace PieterP.ScoreSheet.ViewModels {
 
             if (current < installed) {
                 this.UpdateText.Value = Strings.UpdateText_Updated;
-            } else if (DateTime.Now > Application.ExpiryTime) {
+            } else if (ServiceLocator.Now > Application.ExpiryTime) {
                 this.UpdateText.Value = Strings.UpdateText_Outdated;
             }
         }

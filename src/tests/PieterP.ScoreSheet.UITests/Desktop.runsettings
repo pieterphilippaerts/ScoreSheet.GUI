@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RunSettings>
+  <RunConfiguration>
+    <EnvironmentVariables>
+      <SCORESHEET_RUN_DESKTOP>1</SCORESHEET_RUN_DESKTOP>
+    </EnvironmentVariables>
+  </RunConfiguration>
+</RunSettings>

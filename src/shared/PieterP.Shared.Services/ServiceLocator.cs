@@ -9,9 +9,33 @@ namespace PieterP.Shared.Services {
         private static readonly IUnityContainer _root = new UnityContainer();
         private static readonly AsyncLocal<TestScope?> _testScope = new AsyncLocal<TestScope?>();
 
-        private static IUnityContainer CurrentContainer => _testScope.Value?.Container ?? _root;
+        // Native UI Automation callbacks can re-enter a WPF dispatcher without
+        // the ExecutionContext that started it. Only a dedicated test host opts in.
+        [ThreadStatic] private static TestScope? _dispatcherScope;
+        private static TestScope? CurrentScope => _testScope.Value ?? _dispatcherScope;
+        private static IUnityContainer CurrentContainer => CurrentScope?.Container ?? _root;
 
-        public static bool IsTestMode => _testScope.Value != null;
+        public static bool IsTestMode => CurrentScope != null;
+
+        /// <summary>Make the current test scope available to native callbacks during
+        /// a synchronous dispatcher loop. Explicit async scopes still take precedence.</summary>
+        public static void RunWithTestScopeOnCurrentThread(Action run) {
+            if (run == null) throw new ArgumentNullException(nameof(run));
+            var previous = _dispatcherScope;
+            _dispatcherScope = _testScope.Value ?? throw new InvalidOperationException("An active test scope is required.");
+            try {
+                run();
+            } finally {
+                _dispatcherScope = previous;
+            }
+        }
+
+        /// <summary>Uses the system clock unless the active test scope supplies a clock.</summary>
+        public static DateTime Now => IsTestMode && IsRegistered<IClock>()
+            ? Resolve<IClock>().Now
+            : DateTime.Now;
+
+        public static DateTime Today => Now.Date;
 
         /// <summary>
         /// Starts with an empty container for the current execution context.

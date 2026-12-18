@@ -588,7 +588,7 @@ namespace PieterP.ScoreSheet.Model.Database.Updater {
         }
         private async Task<bool> RefreshMemberList(IConnector connector, string clubId, int category, TabTSeason season) {
             var ml = DatabaseManager.Current.Members[clubId, category];
-            if (clubId == "-" || ml != null && ml.LastUpdated != null && (DateTime.Now.Date - ml.LastUpdated.Value.Date) < UpdateInterval) {
+            if (clubId == "-" || ml != null && ml.LastUpdated != null && (ServiceLocator.Today - ml.LastUpdated.Value.Date) < UpdateInterval) {
                 // do not download the same member list multiple times per day
                 return true;
             }
@@ -598,7 +598,7 @@ namespace PieterP.ScoreSheet.Model.Database.Updater {
                 var list = new MemberList();
                 list.ClubId = clubId;
                 list.Category = category;
-                list.LastUpdated = DateTime.Now;
+                list.LastUpdated = ServiceLocator.Now;
                 list.Entries = new List<Member>();
                 members = FixMembers(members);
                 foreach (var m in members) {

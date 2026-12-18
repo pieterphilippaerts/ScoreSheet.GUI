@@ -11,7 +11,7 @@ using PieterP.Shared.Services;
 namespace PieterP.ScoreSheet.ViewModels.Services {
     public class MemberListUpdater : IDisposable {
         public MemberListUpdater() {
-            var matches = DatabaseManager.Current.MatchStartInfo.GetMatchesAtDate(DateTime.Now, true, false);
+            var matches = DatabaseManager.Current.MatchStartInfo.GetMatchesAtDate(ServiceLocator.Today, true, false);
             if (matches.Count() > 0)
                 StartUpdate(matches);
 
