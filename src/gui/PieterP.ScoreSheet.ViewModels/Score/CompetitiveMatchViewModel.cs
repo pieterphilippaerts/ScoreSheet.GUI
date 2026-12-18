@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
@@ -350,44 +350,62 @@ namespace PieterP.ScoreSheet.ViewModels.Score {
             dest.ClubId.Value = spi.ParentTeam.ClubId.Value;
             dest.ClubName.Value = DatabaseManager.Current.Clubs[dest.ClubId.Value]?.Name ?? "";
         }
+        private bool _savePending;
+        private bool _closed;
+
         protected async void DataChanged() {
-            if (IsInitializing)
+            if (IsInitializing || _closed)
                 return;
 
-            // always wait a second before saving; intermediate DataChanged events are ignored
-            lock (this) {
-                if (_isSaveScheduled)
-                    return;
-
-                _isSaveScheduled = true;
-            }
-            await Task.Delay(1000);
-            
-            SaveData();
+            _savePending = true;
             Dirty.Value = true;
-            lock (this) {
+            if (_isSaveScheduled)
+                return;
+            _isSaveScheduled = true;
+            try {
+                await Task.Delay(1000);
+                if (!_closed && _savePending)
+                    SaveData();
+            } finally {
                 _isSaveScheduled = false;
             }
         }
-        private void SaveData() {
+
+        internal bool TryFlushSave() {
+            return !_savePending || SaveData();
+        }
+
+        private bool SaveData() {
             try {
-                if (UniqueId != null && UniqueId.Length > 0) {
-                    var exporter = new MatchExporter();
-                    if (IsOfficial.Value) {
-                        DatabaseManager.Current.OfficialMatches[UniqueId] = exporter.ToMatch(this);
-                        Logger.Log(LogType.Debug, Safe.Format(Strings.CompetitiveMatch_MatchSaved, DateTime.Now.ToString("HH:mm:ss")));
-                    } else {
-                        DatabaseManager.Current.MatchBackup[UniqueId] = exporter.ToMatch(this);
-                        Logger.Log(LogType.Debug, Safe.Format(Strings.CompetitiveMatch_MatchBackedUp, DateTime.Now.ToString("HH:mm:ss")));
-                    }
+                if (string.IsNullOrEmpty(UniqueId))
+                    return false;
+                var exporter = new MatchExporter();
+                var database = IsOfficial.Value ? DatabaseManager.Current.OfficialMatches : DatabaseManager.Current.MatchBackup;
+                if (!database.Save(UniqueId, exporter.ToMatch(this))) {
+                    _savePending = true;
+                    NotificationManager.Current.Raise(new ShowMessageNotification(Errors.Main_SaveError, NotificationTypes.Error));
+                    return false;
                 }
+                _savePending = false;
+                Logger.Log(LogType.Debug, Safe.Format(IsOfficial.Value ? Strings.CompetitiveMatch_MatchSaved :
+                    Strings.CompetitiveMatch_MatchBackedUp, DateTime.Now.ToString("HH:mm:ss")));
+                return true;
             } catch (Exception e) {
+                _savePending = true;
                 Logger.Log(e);
+                NotificationManager.Current.Raise(new ShowMessageNotification(Errors.Main_SaveError, NotificationTypes.Error));
+                return false;
             }
         }
+
+        internal void MarkFileSaved() {
+            _savePending = false;
+        }
+
         public void Close() {
+            _closed = true;
             if (!IsOfficial.Value) {
-                DatabaseManager.Current.MatchBackup[UniqueId] = null; // remove backup
+                DatabaseManager.Current.MatchBackup[UniqueId] = null;
             }
         }
         protected void ScoreChanged() {
