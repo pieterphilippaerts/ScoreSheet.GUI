@@ -115,13 +115,13 @@ namespace PieterP.ScoreSheet.ViewModels.Wizards {
                         var (code, errors) = await uploader.Upload(_match);
                         if (code != TabTErrorCode.NoError) {
                             NotificationManager.Current.Raise(new ShowMessageNotification(
-                                Errors.MatchUploader_GeneralError + "\n" + string.Join("\n", errors ?? Enumerable.Empty<string>()),
+                                Strings.Status_UploadError + "\n" + string.Join("\n", errors ?? Enumerable.Empty<string>()),
                                 NotificationTypes.Error, NotificationButtons.OK));
                         }
                     } catch (Exception e) {
                         _match.UploadStatus.Value = UploadStatus.Failed;
                         NotificationManager.Current.Raise(new ShowMessageNotification(
-                            Errors.MatchUploader_GeneralError + "\n" + e.Message, NotificationTypes.Error, NotificationButtons.OK));
+                            Strings.Status_UploadError + "\n" + e.Message, NotificationTypes.Error, NotificationButtons.OK));
                     }
                 } else {
                     NotificationManager.Current.Raise(new ShowMessageNotification(Strings.Print_AutoUploadSkipped, NotificationTypes.Exclamation, NotificationButtons.OK));
